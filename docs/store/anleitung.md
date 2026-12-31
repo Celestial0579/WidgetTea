@@ -18,8 +18,9 @@ Seiten und Knöpfe im Partner Center können heute anders lauten.
 ## Schritte
 
 - [ ] **1. Entwicklerkonto anlegen.** Im [Partner Center](https://partner.microsoft.com/dashboard) mit einem Microsoft-Konto
-      anmelden und für das Windows-Programm registrieren. Zweite Anmeldestufe einschalten. Microsoft prüft die Identität,
-      eventuell mit Ausweis. Für Einzelpersonen soll das kostenlos sein [nachlesen].
+      anmelden und für das Windows-Programm registrieren. Zweite Anmeldestufe einschalten. Microsoft prüft die Identität
+      mit Ausweis und Selfie. Für Einzelpersonen ist das kostenlos. Das Land lässt sich später nicht ändern
+      ([Anleitung von Microsoft](https://learn.microsoft.com/windows/apps/publish/whats-new-individual-developer), gelesen am 31.12.2026).
 - [ ] **2. Namen reservieren.** Neue App vom Typ MSIX anlegen und „WidgetTea“ reservieren. Ist der Name vergeben, braucht es
       einen anderen. Die Reservierung verfällt, wenn man lange nichts einreicht [nachlesen].
 - [ ] **3. Drei Angaben übernehmen.** Auf der Seite „Produktidentität“ stehen Name, Publisher und PublisherDisplayName. Sie
@@ -34,7 +35,8 @@ Seiten und Knöpfe im Partner Center können heute anders lauten.
 - [ ] **8. Einreichung ausfüllen.** Preis, Länder, Kategorie, Texte, Alterseinstufung und die Begründung für `runFullTrust`
       stehen in [texte.md](texte.md). Dort steht auch, was die Prüfer brauchen.
 - [ ] **9. Paket hochladen.** Die Datei `WidgetTea-<version>-store.msix`, **nicht** die mit `-test`. Sie ist absichtlich
-      unsigniert, der Store signiert sie selbst [nachlesen].
+      unsigniert, der Store signiert sie selbst
+      ([Quelle](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options), gelesen am 31.12.2026).
 - [ ] **10. Veröffentlichung auf „von Hand“ stellen,** falls du nach der Prüfung selbst bestimmen willst, wann es losgeht
       [nachlesen]. Dann einreichen.
 - [ ] **11. Nach der Freigabe** aus dem Store installieren und kurz testen. Danach README und
