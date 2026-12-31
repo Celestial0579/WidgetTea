@@ -27,7 +27,8 @@ public partial class SettingsWindow : Window
         AutostartBox.IsChecked = Autostart.Enabled;
         IgnoreCertBox.IsChecked = settings.IgnoreCertificateErrors;
         AutoUpdateBox.IsChecked = settings.AutoUpdate;
-        AutoUpdateBox.IsEnabled = UpdateService.IsConfigured;
+        // Ohne Update-Quelle (Store-Paket) gibt es nichts einzustellen.
+        AutoUpdateBox.Visibility = UpdateService.IsConfigured ? Visibility.Visible : Visibility.Collapsed;
         VersionText.Text = $"WidgetTea {UpdateService.CurrentVersion.ToString(3)} · MIT-Lizenz · © 2026 Tim Heyne";
         TokenHint.Text = CredentialStore.HasToken
             ? "Ein Token ist verschlüsselt gespeichert. Leer lassen, um es zu behalten."

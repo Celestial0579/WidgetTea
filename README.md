@@ -112,6 +112,9 @@ Für ein neues Release vorher `<Version>` in `WidgetTea.csproj` erhöhen und nac
 nur den Stand, der auf `origin` als `main` liegt: Ist ein anderer Commit ausgecheckt (ein Zweig, ein nicht aktualisierter
 oder ein noch nicht gepushter Stand), bricht es vor dem Bauen ab.
 
+Das Paket für den Microsoft Store baut `.\build\store-paket.ps1 -Modus anwenden`. Es ist noch nicht eingereicht; was darin
+anders ist, steht in [docs/store/paket.md](docs/store/paket.md).
+
 Verlangt eine neue Fassung eine neuere .NET-Laufzeit, `DOTNET_MINPATCH` in `installer/WidgetTea.nsi` anheben.
 
 ### Tests

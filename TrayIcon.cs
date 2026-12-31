@@ -25,7 +25,7 @@ public sealed class TrayIcon : IDisposable
         var settings = new ToolStripMenuItem("Einstellungen…", null, (_, _) => window.OpenSettings());
         var checkUpdates = new ToolStripMenuItem("Nach Updates suchen", null, (_, _) => _ = updates.CheckAsync(manual: true))
         {
-            Enabled = UpdateService.IsConfigured,
+            Visible = UpdateService.IsConfigured,
         };
         var version = new ToolStripMenuItem($"Version {UpdateService.CurrentVersion.ToString(3)}") { Enabled = false };
         var exit = new ToolStripMenuItem("Beenden", null, (_, _) => System.Windows.Application.Current.Shutdown());

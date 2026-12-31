@@ -7,8 +7,8 @@ startet und was die Prüfsumme leistet, steht im [README](../README.md).
 
 ## Geprüft wird: Microsoft Store
 
-Geprüft wird, WidgetTea künftig auch über den Microsoft Store anzubieten. Was das für Paket, Selbst-Update und die
-.NET-Laufzeit bedeutet, ist noch nicht ausgearbeitet.
+Geprüft wird, WidgetTea künftig auch über den Microsoft Store anzubieten. Das Paket ist vorbereitet, aber noch nicht
+eingereicht. Was darin anders ist als beim Setup, steht in [store/paket.md](store/paket.md).
 
 ## Möglich: Certum Open Source Code Signing
 

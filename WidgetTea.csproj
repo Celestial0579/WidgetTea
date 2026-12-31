@@ -25,10 +25,15 @@
 
     <!-- GitHub- oder Gitea-Repository, dessen Releases der Updater abfragt (leer = Updater aus). -->
     <UpdateRepository>https://github.com/Celestial0579/WidgetTea</UpdateRepository>
+
+    <!-- Fassung für den Microsoft Store (build\store-paket.ps1 setzt StorePackage=true): ohne Selbst-Update (unten), Autostart
+         über das Paket. Die Windows-Version im TargetFramework bringt die dafür nötige Windows-Schnittstelle mit. -->
+    <TargetFramework Condition="'$(StorePackage)' == 'true'">net10.0-windows10.0.19041.0</TargetFramework>
+    <DefineConstants Condition="'$(StorePackage)' == 'true'">$(DefineConstants);STORE</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
-    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" Condition="'$(StorePackage)' != 'true'" />
     <EmbeddedResource Include="Assets\WidgetTea.ico" LogicalName="WidgetTea.ico" />
   </ItemGroup>
 
