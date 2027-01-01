@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
-  Prüft das Setup still und ohne Zuschauer: Neuinstallation, Update von 1.0.0, Abbruch ohne passende
-  .NET-Laufzeit und das abgelehnte Selbst-Update.
+  Prüft das Setup still und ohne Zuschauer: Neuinstallation, Update von 1.0.0 und 1.1.5, Abbruch ohne
+  passende .NET-Laufzeit und das abgelehnte Selbst-Update.
 
 .DESCRIPTION
   Gedacht für die CI (windows-latest). Voraussetzung ist ein Lauf von build\release.ps1 ohne -Publish:
@@ -43,6 +43,8 @@
        fällt weg, und der Ordner samt Inhalt gehört danach dem Benutzer. Im Profil bleibt alles wie bisher.
    16  Installation, Start und Deinstallation in einem Ordner mit Leerzeichen, Umlauten und langem Namen; ein
        abgeschalteter Autostart bleibt aus, wenn man das Setup von Hand noch einmal ausführt.
+   17  Update von 1.1.5, der letzten Fassung unter dem Namen WidgetTea: gleicher Ordner, Einstellungen und Autostart
+       unverändert, im Startmenü und unter „Apps“ steht nur noch ForgeGlance.
 
   Für 3, 4, 6 und 8 wird das Setup ein zweites Mal gebaut, mit einer Mindestversion der Laufzeit, die es nicht
   gibt (/DDOTNET_MINPATCH=999), und mit kurzem Zeitablauf der Nachfrage. So lässt sich „Laufzeit fehlt“ auf
@@ -1440,5 +1442,44 @@ Wait-Gone $target
 Check (-not (Test-Path $target)) 'Die Deinstallation entfernt den Ordner'
 Check (-not (Test-Path $regKey)) 'Die Registry-Einträge sind weg'
 Remove-Item -LiteralPath (Join-Path $work 'Ordner mit Leerzeichen – Ümläüte ß & Co') -Recurse -Force -ErrorAction SilentlyContinue
+
+# ---------------------------------------------------------------- 17 Update von der letzten Fassung unter dem alten Namen
+
+$lastOldName = '1.1.5'
+Step "17 Update $lastOldName (WidgetTea) → $version (ForgeGlance) wie vom Updater (/S /RESTART)"
+$url = "https://github.com/Celestial0579/WidgetTea/releases/download/v$lastOldName/WidgetTea-$lastOldName-setup.exe"
+$lastSetup = Join-Path $work "WidgetTea-$lastOldName-setup.exe"
+Invoke-WebRequest -Uri $url -OutFile $lastSetup
+Invoke-WebRequest -Uri "$url.sha256" -OutFile "$lastSetup.sha256"
+$expected = ((Get-Content -LiteralPath "$lastSetup.sha256" -Raw) -split '\s+')[0]
+Check ((Get-FileHash -LiteralPath $lastSetup -Algorithm SHA256).Hash -eq $expected) "Setup $lastOldName geladen, Prüfsumme stimmt"
+
+$dir = Join-Path $work 'umbenannt'
+Write-Settings $settingsOriginal
+$r = Invoke-Setup $lastSetup @('/S', "/D=$dir")
+Check ($r.ExitCode -eq 0) "Exitcode 0 (war $($r.ExitCode))"
+Check (Test-Path (Join-Path $startMenu 'WidgetTea.lnk')) "Ausgangslage: $lastOldName steht als WidgetTea im Startmenü"
+$autostartBefore = (Get-ItemProperty -Path $runKey -Name 'WidgetTea' -ErrorAction SilentlyContinue).WidgetTea
+Check ([bool]$autostartBefore) "Ausgangslage: Autostart eingetragen ($autostartBefore)"
+
+$r = Invoke-Setup $setup @('/S', '/RESTART')
+Start-Sleep -Seconds 3
+Stop-App
+Check ($r.ExitCode -eq 0) "Exitcode 0 (war $($r.ExitCode))"
+Check ($r.Seen.Count -eq 0) 'Keine Nachfrage'
+Check ((Get-Item (Join-Path $dir 'WidgetTea.exe')).VersionInfo.ProductVersion -like "$version*") "Im selben Ordner liegt jetzt Version $version"
+Check ((Get-ItemProperty $regKey).InstallDir -eq $dir) 'Der Installationsort ist unverändert vermerkt'
+Check ((Test-Path (Join-Path $startMenu 'ForgeGlance.lnk')) -and -not (Test-Path (Join-Path $startMenu 'WidgetTea.lnk'))) 'Im Startmenü steht nur noch ForgeGlance'
+Check ((Get-ItemProperty "$uninstallKeys\WidgetTea").DisplayName -like 'ForgeGlance*') 'Der Eintrag unter „Apps“ trägt den neuen Namen'
+Check (-not (Test-Path "$uninstallKeys\ForgeGlance")) 'Ein zweiter Eintrag unter „Apps“ ist nicht entstanden'
+Check ((Get-ItemProperty -Path $runKey -Name 'WidgetTea').WidgetTea -eq $autostartBefore) 'Der Autostart ist unverändert'
+Check ((Read-Settings) -ceq $settingsOriginal) 'Die Einstellungen sind unverändert'
+$runtime = Get-RuntimeOfApp (Join-Path $dir 'WidgetTea.exe') 'nach-umbenennung'
+Check ($runtime -match '\\shared\\Microsoft\.NETCore\.App\\10\.0\.\d+\\coreclr\.dll$') 'Die App startet'
+
+Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+Wait-Gone $dir
+Check (-not (Test-Path $dir)) 'Die Deinstallation entfernt den Ordner'
+Check (-not (Test-Path (Join-Path $startMenu 'ForgeGlance.lnk'))) 'Der Startmenü-Eintrag ist weg'
 
 Write-Host "`nAlle Installer-Prüfungen bestanden." -ForegroundColor Green
