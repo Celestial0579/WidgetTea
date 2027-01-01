@@ -186,7 +186,7 @@ try {
     $copy = New-Clone 'release-kopie'
     New-Item -ItemType Directory -Path (Join-Path $copy 'build') | Out-Null
     Copy-Item -LiteralPath (Join-Path $root 'build/release.ps1'), (Join-Path $root 'build/ReleaseChecks.ps1') -Destination (Join-Path $copy 'build')
-    Set-Content -LiteralPath (Join-Path $copy 'WidgetTea.csproj') -Encoding ascii -Value @(
+    Set-Content -LiteralPath (Join-Path $copy 'ForgeGlance.csproj') -Encoding ascii -Value @(
         '<Project>'
         '  <PropertyGroup>'
         '    <Version>9.9.9</Version>'

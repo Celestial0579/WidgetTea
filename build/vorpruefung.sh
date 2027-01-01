@@ -33,7 +33,7 @@ if [[ -z $DOTNET ]]; then
 	schlecht "kein dotnet gefunden"
 else
 	hinweis "SDK: $("$DOTNET" --version)"
-	for projekt in WidgetTea.csproj tests/WidgetTea.Tests/WidgetTea.Tests.csproj; do
+	for projekt in ForgeGlance.csproj tests/ForgeGlance.Tests/ForgeGlance.Tests.csproj; do
 		if log=$("$DOTNET" build "$projekt" -c Release -p:EnableWindowsTargeting=true -warnaserror -nologo -v q 2>&1); then
 			gut "$projekt"
 		else
@@ -44,7 +44,7 @@ else
 	# dotnet test bis zum Start des Testhosts: Fehler im Aufbau (etwa ein Testrunner, den das SDK nicht mehr
 	# unterstützt) fallen so schon hier auf. Die Tests selbst laufen nur unter Windows; dass der Start an der
 	# fehlenden Windows Desktop Runtime scheitert, ist hier erwartet.
-	if log=$("$DOTNET" test --project tests/WidgetTea.Tests/WidgetTea.Tests.csproj -c Release -p:EnableWindowsTargeting=true 2>&1); then
+	if log=$("$DOTNET" test --project tests/ForgeGlance.Tests/ForgeGlance.Tests.csproj -c Release -p:EnableWindowsTargeting=true 2>&1); then
 		gut "dotnet test (Tests liefen)"
 	elif grep -q 'Microsoft.WindowsDesktop.App' <<<"$log" && ! grep -qE ' error |: error ' <<<"$log"; then
 		gut "dotnet test bis zum Start des Testhosts (die Tests selbst brauchen Windows)"
@@ -95,21 +95,21 @@ elif [[ -z $DOTNET || -z $PWSH ]]; then
 else
 	arbeit=$(mktemp -d -p "$PWD" .vorpruefung-XXXXXX)
 	trap 'rm -f "${parser:-}"; rm -rf "$arbeit"' EXIT
-	# WidgetTea.nsi ruft beim Übersetzen powershell.exe auf (New-PayloadList.ps1); hier übernimmt das pwsh.
+	# ForgeGlance.nsi ruft beim Übersetzen powershell.exe auf (New-PayloadList.ps1); hier übernimmt das pwsh.
 	mkdir -p "$arbeit/bin"
 	printf '#!/bin/sh\nexec "%s" "$@"\n' "$PWSH" >"$arbeit/bin/powershell.exe"
 	chmod +x "$arbeit/bin/powershell.exe"
-	version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' WidgetTea.csproj | head -1)
-	if ! log=$("$DOTNET" publish WidgetTea.csproj -c Release -r win-x64 --self-contained false -p:EnableWindowsTargeting=true \
+	version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' ForgeGlance.csproj | head -1)
+	if ! log=$("$DOTNET" publish ForgeGlance.csproj -c Release -r win-x64 --self-contained false -p:EnableWindowsTargeting=true \
 		-p:UpdateRepository=https://github.com/Celestial0579/WidgetTea -p:DebugType=none -o "$arbeit/publish" -nologo -v q 2>&1); then
 		schlecht "dotnet publish"
 		sed 's/^/       /' <<<"$log" | head -20
 	elif log=$(cd installer && PATH="$arbeit/bin:$PATH" "$MAKENSIS" -V2 -WX -INPUTCHARSET UTF8 "-DVERSION=$version" \
-		"-DSRCDIR=$arbeit/publish" "-DOUTFILE=$arbeit/WidgetTea-$version-pruefung.exe" -DHOMEPAGE=https://github.com/Celestial0579/WidgetTea \
-		WidgetTea.nsi 2>&1); then
-		gut "WidgetTea.nsi übersetzt, Warnungen als Fehler (Setup $version, nur zur Prüfung, wird verworfen)"
+		"-DSRCDIR=$arbeit/publish" "-DOUTFILE=$arbeit/ForgeGlance-$version-pruefung.exe" -DHOMEPAGE=https://github.com/Celestial0579/WidgetTea \
+		ForgeGlance.nsi 2>&1); then
+		gut "ForgeGlance.nsi übersetzt, Warnungen als Fehler (Setup $version, nur zur Prüfung, wird verworfen)"
 	else
-		schlecht "WidgetTea.nsi"
+		schlecht "ForgeGlance.nsi"
 		sed 's/^/       /' <<<"$log" | tail -20
 	fi
 	"$DOTNET" build-server shutdown >/dev/null 2>&1 || true

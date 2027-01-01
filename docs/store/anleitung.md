@@ -1,4 +1,4 @@
-# WidgetTea in den Microsoft Store bringen: Schrittliste
+# ForgeGlance in den Microsoft Store bringen: Schrittliste
 
 Für den Besitzer. **[nachlesen]** heißt: aus dem Gedächtnis, vor dem Einreichen bei Microsoft nachlesen. Die Namen der
 Seiten und Knöpfe im Partner Center können heute anders lauten.
@@ -21,12 +21,12 @@ Seiten und Knöpfe im Partner Center können heute anders lauten.
       anmelden und für das Windows-Programm registrieren. Zweite Anmeldestufe einschalten. Microsoft prüft die Identität
       mit Ausweis und Selfie. Für Einzelpersonen ist das kostenlos. Das Land lässt sich später nicht ändern
       ([Anleitung von Microsoft](https://learn.microsoft.com/windows/apps/publish/whats-new-individual-developer), gelesen am 31.12.2026).
-- [ ] **2. Namen reservieren.** Neue App vom Typ MSIX anlegen und „WidgetTea“ reservieren. Ist der Name vergeben, braucht es
+- [ ] **2. Namen reservieren.** Neue App vom Typ MSIX anlegen und „ForgeGlance“ reservieren. Ist der Name vergeben, braucht es
       einen anderen. Die Reservierung verfällt, wenn man lange nichts einreicht [nachlesen].
 - [ ] **3. Drei Angaben übernehmen.** Auf der Seite „Produktidentität“ stehen Name, Publisher und PublisherDisplayName. Sie
-      ersetzen Zeichen für Zeichen die Platzhalter in `store/AppxManifest.xml`. Heißt die App anders als „WidgetTea“, dort
+      ersetzen Zeichen für Zeichen die Platzhalter in `store/AppxManifest.xml`. Heißt die App anders als „ForgeGlance“, dort
       auch `DisplayName` unter `Properties` anpassen.
-- [ ] **4. Paket bauen.** `.\build\store-paket.ps1 -Modus anwenden`, oder das Artefakt `WidgetTea-Store-Paket` aus dem
+- [ ] **4. Paket bauen.** `.\build\store-paket.ps1 -Modus anwenden`, oder das Artefakt `ForgeGlance-Store-Paket` aus dem
       GitHub-Lauf nehmen. Die Warnung zu den Platzhaltern darf nicht mehr erscheinen.
 - [ ] **5. Testen.** Die Liste „Was zu prüfen ist“ in [paket.md](paket.md) auf einem echten Windows durchgehen.
 - [ ] **6. Datenschutzerklärung veröffentlichen.** Den [Entwurf](datenschutz.md) prüfen, ausfüllen und unter einer
@@ -34,7 +34,7 @@ Seiten und Knöpfe im Partner Center können heute anders lauten.
 - [ ] **7. Bildschirmfotos machen.** Vom Store-Paket, ohne fremde Namen oder interne Adressen im Bild.
 - [ ] **8. Einreichung ausfüllen.** Preis, Länder, Kategorie, Texte, Alterseinstufung und die Begründung für `runFullTrust`
       stehen in [texte.md](texte.md). Dort steht auch, was die Prüfer brauchen.
-- [ ] **9. Paket hochladen.** Die Datei `WidgetTea-<version>-store.msix`, **nicht** die mit `-test`. Sie ist absichtlich
+- [ ] **9. Paket hochladen.** Die Datei `ForgeGlance-<version>-store.msix`, **nicht** die mit `-test`. Sie ist absichtlich
       unsigniert, der Store signiert sie selbst
       ([Quelle](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options), gelesen am 31.12.2026).
 - [ ] **10. Veröffentlichung auf „von Hand“ stellen,** falls du nach der Prüfung selbst bestimmen willst, wann es losgeht

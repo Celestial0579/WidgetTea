@@ -1,5 +1,5 @@
 ; Was das veröffentlichte Setup 1.0.0 installiert hat: 474 Dateien und 13 Unterordner, darunter die .NET-Laufzeit,
-; die diese Fassung selbst mitbrachte. RemoveBundledRuntime (WidgetTea.nsi) bindet die Liste ein und entfernt beim
+; die diese Fassung selbst mitbrachte. RemoveBundledRuntime (ForgeGlance.nsi) bindet die Liste ein und entfernt beim
 ; Update genau diese Dateien. Ein Ordner verschwindet nur, wenn er danach leer ist.
 ;
 ; Erzeugt aus einer Installation des veröffentlichten Setups (Protokoll des CI-Laufs 43311102419). Die

@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace WidgetTea.Tests;
+namespace ForgeGlance.Tests;
 
 /// <summary>
 /// Wie die App den Schalter unter „Autostart-Apps“ bzw. im Task-Manager liest (Issue 43, C12): Windows lässt den

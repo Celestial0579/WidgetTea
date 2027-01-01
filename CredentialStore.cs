@@ -3,15 +3,16 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 /// <summary>
-/// Speichert das Gitea-Token DPAPI-verschlüsselt (nur für den aktuellen Windows-Benutzer lesbar),
+/// Speichert das Access-Token DPAPI-verschlüsselt (nur für den aktuellen Windows-Benutzer lesbar),
 /// getrennt von den Einstellungen in %LOCALAPPDATA%\WidgetTea\credentials.bin. Das Token wird nur
 /// über das Einstellungsfenster gesetzt und nie im Klartext auf die Platte geschrieben.
 /// </summary>
 public static class CredentialStore
 {
+    // Nie ändern: Mit einem anderen Wert ließe sich ein gespeichertes Token nicht mehr entschlüsseln.
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("WidgetTea.Tokens.v1");
 
     public static bool HasToken => File.Exists(AppPaths.CredentialsFile);

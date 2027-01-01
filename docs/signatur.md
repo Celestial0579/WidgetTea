@@ -2,12 +2,12 @@
 
 Stand: 15.11.2026
 
-Das Setup von WidgetTea ist vorerst nicht signiert. Windows SmartScreen warnt deshalb beim Start. Wie es trotzdem
+Das Setup von ForgeGlance ist vorerst nicht signiert. Windows SmartScreen warnt deshalb beim Start. Wie es trotzdem
 startet und was die Prüfsumme leistet, steht im [README](../README.md).
 
 ## Geprüft wird: Microsoft Store
 
-Geprüft wird, WidgetTea künftig auch über den Microsoft Store anzubieten. Das Paket ist vorbereitet, aber noch nicht
+Geprüft wird, ForgeGlance künftig auch über den Microsoft Store anzubieten. Das Paket ist vorbereitet, aber noch nicht
 eingereicht. Was darin anders ist als beim Setup, steht in [store/paket.md](store/paket.md).
 
 ## Möglich: Certum Open Source Code Signing
@@ -22,7 +22,7 @@ Support-Seiten, abgerufen am 15.11.2026:
   das Zertifikat.
 - **Was Certum verlangt:** eine Identitätsprüfung (automatisch, mit Fotos beider Seiten eines Ausweises, notariell oder
   an einer Registrierungsstelle), eine Versorgerrechnung auf den eigenen Namen und die Adresse eines laufenden,
-  öffentlichen Projekts, an dem die Beziehung des Antragstellers zum Projekt klar erkennbar ist. Bei WidgetTea steht
+  öffentlichen Projekts, an dem die Beziehung des Antragstellers zum Projekt klar erkennbar ist. Bei ForgeGlance steht
   der Name des Maintainers in der Lizenz und im Programm.
 - **Was das Zertifikat öffentlich zeigt:** die Angaben zur Person, mit vorangestelltem „Open Source Developer", also
   den bürgerlichen Namen des Maintainers. Jeder sieht ihn in den Eigenschaften der signierten Datei. Ob weitere

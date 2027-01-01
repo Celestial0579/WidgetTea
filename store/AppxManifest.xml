@@ -3,17 +3,17 @@
 
      PLATZHALTER: Name, Publisher und PublisherDisplayName kommen aus dem Partner Center (Seite „Produktidentität“) und
      müssen dort Zeichen für Zeichen abgeschrieben werden. Geheim sind sie nicht, sie stehen in jedem Paket.
-     Version nicht hier ändern: build\store-paket.ps1 setzt sie aus <Version> in WidgetTea.csproj. -->
+     Version nicht hier ändern: build\store-paket.ps1 setzt sie aus <Version> in ForgeGlance.csproj. -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap desktop rescap">
 
-  <Identity Name="PLATZHALTER.WidgetTea" Publisher="CN=PLATZHALTER" Version="0.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="PLATZHALTER.ForgeGlance" Publisher="CN=PLATZHALTER" Version="0.0.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>WidgetTea</DisplayName>
+    <DisplayName>ForgeGlance</DisplayName>
     <PublisherDisplayName>PLATZHALTER</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -28,20 +28,20 @@
   </Resources>
 
   <Applications>
-    <Application Id="WidgetTea" Executable="WidgetTea.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="WidgetTea" Description="Gitea-Contributions auf dem Desktop"
+    <Application Id="ForgeGlance" Executable="WidgetTea.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="ForgeGlance" Description="Contributions aus Gitea und Forgejo auf dem Desktop"
                           BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
-        <!-- Autostart: zunächst aus, der Nutzer schaltet ihn in WidgetTea ein. Die TaskId steht auch in Autostart.cs. -->
+        <!-- Autostart: zunächst aus, der Nutzer schaltet ihn in ForgeGlance ein. Die TaskId steht auch in Autostart.cs. -->
         <desktop:Extension Category="windows.startupTask" Executable="WidgetTea.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="WidgetTeaAutostart" Enabled="false" DisplayName="WidgetTea" />
+          <desktop:StartupTask TaskId="ForgeGlanceAutostart" Enabled="false" DisplayName="ForgeGlance" />
         </desktop:Extension>
       </Extensions>
     </Application>
   </Applications>
 
-  <!-- Nur diese eine Fähigkeit: WidgetTea ist ein gewöhnliches Desktop-Programm (WPF). Als solches darf es ohne weitere
+  <!-- Nur diese eine Fähigkeit: ForgeGlance ist ein gewöhnliches Desktop-Programm (WPF). Als solches darf es ohne weitere
        Angabe ins Netz; internetClient und Ähnliches brauchen nur Apps in der Sandbox. -->
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />

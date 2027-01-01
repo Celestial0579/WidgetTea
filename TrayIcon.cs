@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public sealed class TrayIcon : IDisposable
 {
@@ -11,7 +11,7 @@ public sealed class TrayIcon : IDisposable
 
     public TrayIcon(MainWindow window, UpdateController updates)
     {
-        using (var stream = typeof(TrayIcon).Assembly.GetManifestResourceStream("WidgetTea.ico")!)
+        using (var stream = typeof(TrayIcon).Assembly.GetManifestResourceStream("ForgeGlance.ico")!)
             _image = new Icon(stream, SystemInformation.SmallIconSize);
 
         var install = new ToolStripMenuItem { Visible = false, Font = new Font(SystemFonts.MenuFont!, FontStyle.Bold) };
@@ -43,18 +43,18 @@ public sealed class TrayIcon : IDisposable
                 install.Text = $"Update auf {updates.Available.Version.ToString(3)} installieren";
         };
 
-        _icon = new NotifyIcon { Icon = _image, Text = "WidgetTea – Gitea Contributions", ContextMenuStrip = menu, Visible = true };
+        _icon = new NotifyIcon { Icon = _image, Text = "ForgeGlance – Contributions aus Gitea und Forgejo", ContextMenuStrip = menu, Visible = true };
         _icon.DoubleClick += (_, _) => window.OpenSettings();
         _icon.BalloonTipClicked += (_, _) =>
         {
             if (updates.Available != null)
                 _ = updates.InstallAsync();
         };
-        window.StatusChanged += text => _icon.Text = Truncate("WidgetTea – " + text, 127);
-        updates.Message += text => _icon.ShowBalloonTip(5000, "WidgetTea", text, ToolTipIcon.Info);
-        updates.UpdateAvailable += info => _icon.ShowBalloonTip(10000, "WidgetTea",
+        window.StatusChanged += text => _icon.Text = Truncate("ForgeGlance – " + text, 127);
+        updates.Message += text => _icon.ShowBalloonTip(5000, "ForgeGlance", text, ToolTipIcon.Info);
+        updates.UpdateAvailable += info => _icon.ShowBalloonTip(10000, "ForgeGlance",
             $"Version {info.Version.ToString(3)} ist verfügbar – hier klicken zum Installieren.", ToolTipIcon.Info);
-        updates.UpdateStalled += info => _icon.ShowBalloonTip(10000, "WidgetTea",
+        updates.UpdateStalled += info => _icon.ShowBalloonTip(10000, "ForgeGlance",
             $"Das Update auf {info.Version.ToString(3)} ist beim letzten Versuch nicht durchgelaufen – hier klicken, um es erneut zu versuchen.",
             ToolTipIcon.Warning);
     }

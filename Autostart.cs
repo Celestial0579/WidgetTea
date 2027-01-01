@@ -8,13 +8,13 @@ using Windows.ApplicationModel;
 using Microsoft.Win32;
 #endif
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public static class Autostart
 {
 #if STORE
     /// <summary>Muss zur TaskId in store/AppxManifest.xml passen.</summary>
-    private const string TaskId = "WidgetTeaAutostart";
+    private const string TaskId = "ForgeGlanceAutostart";
 
     /// <summary>
     /// Im Store-Paket führt Windows den Autostart selbst; ein Run-Wert aus dem Paket heraus bliebe wirkungslos.
@@ -54,6 +54,7 @@ public static class Autostart
         state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
 #else
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// <summary>Der alte Name bleibt, sonst stünden nach dem Update zwei Einträge da oder der Autostart wäre weg.</summary>
     private const string ValueName = "WidgetTea";
 
     /// <summary>

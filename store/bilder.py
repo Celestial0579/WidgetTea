@@ -1,4 +1,4 @@
-"""Erzeugt die Bilder des Store-Pakets aus Assets/WidgetTea.ico (nur Python 3, keine Zusatzpakete).
+"""Erzeugt die Bilder des Store-Pakets aus Assets/ForgeGlance.ico (nur Python 3, keine Zusatzpakete).
 
     python3 store/bilder.py pruefen    vergleicht store/Assets mit dem Symbol, ändert nichts
     python3 store/bilder.py anwenden   schreibt fehlende und abweichende Bilder
@@ -20,7 +20,7 @@ import zlib
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
-SYMBOL = WURZEL / "Assets" / "WidgetTea.ico"
+SYMBOL = WURZEL / "Assets" / "ForgeGlance.ico"
 ZIEL = WURZEL / "store" / "Assets"
 VORHER = WURZEL / "artifacts" / "store-bilder-vorher"
 SIGNATUR = b"\x89PNG\r\n\x1a\n"

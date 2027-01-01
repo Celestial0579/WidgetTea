@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     .\build\store-paket.ps1                                  # nur prüfen, ob alles zum Bauen da ist
-    .\build\store-paket.ps1 -Modus anwenden                  # artifacts\store\WidgetTea-<version>-store.msix
-    .\build\store-paket.ps1 -Modus anwenden -Testsignatur    # zusätzlich …-test.msix und WidgetTea-test.cer
+    .\build\store-paket.ps1 -Modus anwenden                  # artifacts\store\ForgeGlance-<version>-store.msix
+    .\build\store-paket.ps1 -Modus anwenden -Testsignatur    # zusätzlich …-test.msix und ForgeGlance-test.cer
     .\build\store-paket.ps1 -Modus zurueck                   # artifacts\store wieder löschen
 
   Gebraucht werden das .NET 10 SDK und das Windows SDK (makeappx, makepri, signtool). Geschrieben wird nur nach
@@ -13,7 +13,7 @@
 
   Das Skript legt kein Zertifikat in einen Speicher von Windows. Das Testzertifikat entsteht im Arbeitsspeicher, sein
   Schlüssel liegt nur während des Signierens in einer Datei im Temp-Ordner und wird danach gelöscht. Damit sich das
-  Testpaket installieren lässt, muss man WidgetTea-test.cer selbst als vertrauenswürdig eintragen.
+  Testpaket installieren lässt, muss man ForgeGlance-test.cer selbst als vertrauenswürdig eintragen.
   Wie das geht und wie der Bau von Hand geht: docs\store\paket.md.
 #>
 [CmdletBinding()]
@@ -45,13 +45,14 @@ $makepri = Find-SdkTool 'makepri.exe'
 if ($Testsignatur) { $signtool = Find-SdkTool 'signtool.exe' }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw '.NET SDK nicht gefunden.' }
 
-$csproj = Join-Path $root 'WidgetTea.csproj'
+$csproj = Join-Path $root 'ForgeGlance.csproj'
 $proj = New-Object System.Xml.XmlDocument
 $proj.Load($csproj)
 $version = $proj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $repository = $proj.Project.PropertyGroup.UpdateRepository | Where-Object { $_ } | Select-Object -First 1
-if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "<Version> in WidgetTea.csproj muss die Form 1.2.3 haben, nicht '$version'." }
-if (-not $repository) { throw '<UpdateRepository> fehlt in WidgetTea.csproj.' }
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "<Version> in ForgeGlance.csproj muss die Form 1.2.3 haben, nicht '$version'." }
+$renamed = $proj.Project.PropertyGroup.RenamedRepository | Where-Object { $_ } | Select-Object -First 1
+if (-not $repository) { throw '<UpdateRepository> fehlt in ForgeGlance.csproj.' }
 
 $manifest = New-Object System.Xml.XmlDocument
 $manifest.Load((Join-Path $root 'store\AppxManifest.xml'))
@@ -65,7 +66,7 @@ foreach ($image in $manifest.Package.Properties.Logo, $visual.Square150x150Logo,
     if (-not (Test-Path (Join-Path $root $file))) { throw "$file fehlt (python3 store/bilder.py anwenden)." }
 }
 
-Write-Host "== WidgetTea $version, Paket für den Store" -ForegroundColor Cyan
+Write-Host "== ForgeGlance $version, Paket für den Store" -ForegroundColor Cyan
 Write-Host "   Name: $name   Publisher: $publisher"
 if ("$name $publisher $($manifest.Package.Properties.PublisherDisplayName)" -match 'PLATZHALTER') {
     Write-Warning 'In store\AppxManifest.xml stehen noch Platzhalter. Zum Testen reicht das, zum Einreichen nicht.'
@@ -84,7 +85,9 @@ if ($LASTEXITCODE) { throw 'dotnet publish fehlgeschlagen' }
 
 # Im Store-Paket darf keine Update-Quelle stehen, sonst lüde die App am Store vorbei das Setup.
 $dll = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes((Join-Path $package 'WidgetTea.dll')))
-if ($dll.Contains($repository)) { throw "WidgetTea.dll enthält noch die Update-Quelle $repository. Das Selbst-Update wäre an." }
+foreach ($source in @($repository, $renamed) | Where-Object { $_ }) {
+    if ($dll.Contains($source)) { throw "WidgetTea.dll enthält noch die Update-Quelle $source. Das Selbst-Update wäre an." }
+}
 
 $identity.SetAttribute('Version', "$version.0")
 $manifest.Save((Join-Path $package 'AppxManifest.xml'))
@@ -104,7 +107,7 @@ if ($split) { [void]$split.ParentNode.RemoveChild($split); $pri.Save($config) }
 & $makepri new /pr $images /cf $config /in $name /of (Join-Path $package 'resources.pri') /o
 if ($LASTEXITCODE) { throw 'makepri new fehlgeschlagen' }
 
-$msix = Join-Path $out "WidgetTea-$version-store.msix"
+$msix = Join-Path $out "ForgeGlance-$version-store.msix"
 & $makeappx pack /d $package /p $msix /o
 if ($LASTEXITCODE) { throw 'makeappx fehlgeschlagen' }
 Write-Host "   Unsigniert, zum Einreichen: $msix ($([math]::Round((Get-Item $msix).Length / 1MB, 1)) MB)"
@@ -112,9 +115,9 @@ Write-Host "   Unsigniert, zum Einreichen: $msix ($([math]::Round((Get-Item $msi
 if (-not $Testsignatur) { return }
 
 # ---- Testpaket selbst signieren ----
-$test = Join-Path $out "WidgetTea-$version-test.msix"
-$cer = Join-Path $out 'WidgetTea-test.cer'
-$pfx = Join-Path ([System.IO.Path]::GetTempPath()) "WidgetTea-$([guid]::NewGuid().ToString('N')).pfx"
+$test = Join-Path $out "ForgeGlance-$version-test.msix"
+$cer = Join-Path $out 'ForgeGlance-test.cer'
+$pfx = Join-Path ([System.IO.Path]::GetTempPath()) "ForgeGlance-$([guid]::NewGuid().ToString('N')).pfx"
 Copy-Item $msix $test
 
 # New-SelfSignedCertificate legte das Zertifikat immer in einen Speicher von Windows, deshalb hier direkt über .NET.

@@ -7,7 +7,7 @@
   Gedacht für die CI (windows-11-arm). Voraussetzung ist ein Lauf von build\release.ps1 ohne -Publish.
 
   ACHTUNG: Das Skript installiert die .NET Desktop Runtime (x64) über winget, falls sie fehlt, und installiert und
-  deinstalliert WidgetTea für den angemeldeten Benutzer. Außerhalb der CI läuft es deshalb nur mit -Force.
+  deinstalliert ForgeGlance für den angemeldeten Benutzer. Außerhalb der CI läuft es deshalb nur mit -Force.
 
   Was geprüft wird:
     1  Reicht die x64-Laufzeit nicht, endet /S mit Exitcode 3 und installiert nichts, auch wenn die
@@ -32,28 +32,28 @@ $ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version Latest
 
 if ($env:CI -ne 'true' -and -not $Force) {
-    throw 'Dieses Skript installiert die .NET-Laufzeit und WidgetTea für den angemeldeten Benutzer. Außerhalb der CI nur mit -Force.'
+    throw 'Dieses Skript installiert die .NET-Laufzeit und ForgeGlance für den angemeldeten Benutzer. Außerhalb der CI nur mit -Force.'
 }
 $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
 if ("$arch" -ne 'Arm64') { throw "Dieses Skript ist für ARM64-Windows gedacht, hier läuft $arch." }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-[xml]$proj = Get-Content (Join-Path $root 'WidgetTea.csproj')
+[xml]$proj = Get-Content (Join-Path $root 'ForgeGlance.csproj')
 $version = $proj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-$setup = Join-Path $root "artifacts\$version\WidgetTea-$version-setup.exe"
+$setup = Join-Path $root "artifacts\$version\ForgeGlance-$version-setup.exe"
 $logs = Join-Path $root 'artifacts\test-logs'
 # Der Arbeitsordner, und mit ihm der Installationsordner, liegt außerhalb des Profils direkt unter der Laufwerkswurzel,
 # wie bei den Prüfungen auf x64. Dort prüft das Setup auch jeden Ordner darüber (GHSA-39vg-vcch-v4vj), also bekommt er
 # feste Rechte (New-ClosedDir), statt zu erben, was der Runner vorgibt.
 $work = Join-Path "$env:SystemDrive\" 'widgettea-arm64'
 $target = Join-Path $work 'installiert'
-$setupLog = Join-Path ([System.IO.Path]::GetTempPath()) 'WidgetTea-Setup.log'   # schreibt das Setup bei einem stillen Abbruch
+$setupLog = Join-Path ([System.IO.Path]::GetTempPath()) 'ForgeGlance-Setup.log'   # schreibt das Setup bei einem stillen Abbruch
 $regKey = 'HKCU:\Software\Celestial0579\WidgetTea'
 $x64Desktop = Join-Path $env:ProgramFiles 'dotnet\x64\shared\Microsoft.WindowsDesktop.App'
 $armDesktop = Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.WindowsDesktop.App'
 
 if (-not (Test-Path $setup)) { throw "Setup fehlt: $setup – erst build\release.ps1 laufen lassen." }
-if (((Test-Path $regKey) -or (Test-Path 'HKCU:\Software\WidgetTea')) -and -not $Force) { throw "WidgetTea ist auf diesem Rechner schon installiert ($regKey). Abbruch." }
+if (((Test-Path $regKey) -or (Test-Path 'HKCU:\Software\WidgetTea')) -and -not $Force) { throw "ForgeGlance ist auf diesem Rechner schon installiert ($regKey). Abbruch." }
 # Vollzugriff nur für den Benutzer, SYSTEM und die Administratoren, nichts geerbt; wie in Test-Installer.ps1.
 # Auf dem ARM64-Runner lehnte das Setup einen so vorbereiteten Ordner ab, weil Authenticated Users ihn ändern durfte.
 # Deshalb entfernt der Helfer nach icacls jeden Eintrag eines anderen Kontos einzeln, und zum Schluss muss die Liste
@@ -113,7 +113,7 @@ function Invoke-SetupSilently([string]$Exe) {
 }
 
 # Die Mindestversion und der winget-Aufruf, wie sie im Setup stehen.
-$nsi = Get-Content -LiteralPath (Join-Path $root 'installer\WidgetTea.nsi') -Raw
+$nsi = Get-Content -LiteralPath (Join-Path $root 'installer\ForgeGlance.nsi') -Raw
 $nsh = Get-Content -LiteralPath (Join-Path $root 'installer\DotnetRuntime.nsh') -Raw
 if ($nsi -notmatch '(?m)^\s*!define DOTNET_MINPATCH\s+(\d+)') { throw 'DOTNET_MINPATCH nicht gefunden' }
 $minPatch = [int]$Matches[1]
@@ -140,9 +140,9 @@ if ($x64Patch -ge $minPatch -and $armPatch -gt $x64Patch) {
     $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $makensis) { throw 'NSIS nicht gefunden' }
-    $testSetup = Join-Path $work 'WidgetTea-verlangt-mehr-setup.exe'
+    $testSetup = Join-Path $work 'ForgeGlance-verlangt-mehr-setup.exe'
     & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$(Join-Path $root "artifacts\$version\publish")" "/DOUTFILE=$testSetup" `
-        "/DDOTNET_MINPATCH=$need" (Join-Path $root 'installer\WidgetTea.nsi') | Out-Null
+        "/DDOTNET_MINPATCH=$need" (Join-Path $root 'installer\ForgeGlance.nsi') | Out-Null
     if ($LASTEXITCODE) { throw 'makensis (Testfassung) fehlgeschlagen' }
     Ok "Testfassung des Setups gebaut: verlangt x64 ab 10.0.$need"
 }

@@ -1,9 +1,9 @@
 using Xunit;
 
-namespace WidgetTea.Tests;
+namespace ForgeGlance.Tests;
 
 /// <summary>
-/// Die Gitea-Adresse aus dem Einstellungsfenster: Sie geht an den Abruf, an die Shell (Link „Token in Gitea
+/// Die Server-Adresse aus dem Einstellungsfenster: Sie geht an den Abruf, an die Shell (Link „Token auf dem Server
 /// erstellen“) und entscheidet, ob der Hinweis auf die unverschlüsselte Übertragung erscheint.
 /// </summary>
 public class AppSettingsTests

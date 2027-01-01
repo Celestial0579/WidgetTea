@@ -11,25 +11,26 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
-/// <summary>Gitea hat geantwortet, aber nicht so, dass sich damit arbeiten lässt. Die Meldung ist für den Nutzer.</summary>
-public class GiteaException(string message) : Exception(message);
+/// <summary>Der Server (Gitea oder Forgejo) hat geantwortet, aber nicht so, dass sich damit arbeiten lässt. Die Meldung ist für den Nutzer.</summary>
+public class ForgeException(string message) : Exception(message);
 
-public sealed class GiteaAuthException(string message) : GiteaException(message);
+public sealed class ForgeAuthException(string message) : ForgeException(message);
 
 /// <summary>
 /// Die Adresse antwortet mit Erfolg, aber nicht mit einer Heatmap: etwa die Anmeldeseite eines vorgeschalteten
 /// Proxys, das Portal eines WLANs oder eine ganz andere Website.
 /// </summary>
-public sealed class GiteaResponseException(string message) : GiteaException(message);
+public sealed class ForgeResponseException(string message) : ForgeException(message);
 
-public static class GiteaClient
+/// <summary>Abruf der Heatmap. Gitea und Forgejo bieten dieselbe Schnittstelle, unterschieden wird nicht.</summary>
+public static class ForgeClient
 {
     /// <summary>
     /// Holt /api/v1/users/{user}/heatmap und summiert die 15-Minuten-Buckets auf lokale Kalendertage.
-    /// Wirft HttpRequestException/TaskCanceledException, wenn Gitea nicht erreichbar ist, und eine
-    /// <see cref="GiteaException"/>, wenn die Antwort nicht zu gebrauchen ist.
+    /// Wirft HttpRequestException/TaskCanceledException, wenn der Server nicht erreichbar ist, und eine
+    /// <see cref="ForgeException"/>, wenn die Antwort nicht zu gebrauchen ist.
     /// </summary>
     public static async Task<Dictionary<DateOnly, int>> FetchHeatmapAsync(AppSettings settings, string? token, CancellationToken ct)
     {
@@ -69,9 +70,9 @@ public static class GiteaClient
 
         using var response = await http.SendAsync(request, ct);
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new GiteaAuthException("Token ungültig oder ohne Berechtigung");
+            throw new ForgeAuthException("Token ungültig oder ohne Berechtigung");
         if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new GiteaAuthException($"Benutzer „{settings.Username}“ nicht gefunden");
+            throw new ForgeAuthException($"Benutzer „{settings.Username}“ nicht gefunden");
         response.EnsureSuccessStatusCode();
 
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -80,7 +81,7 @@ public static class GiteaClient
 
     /// <summary>
     /// Liest die Antwort von /heatmap: eine Liste aus Zeitstempel und Zahl der Beiträge. Alles andere, auch
-    /// gültiges JSON in anderer Form, wird zu einer <see cref="GiteaResponseException"/>.
+    /// gültiges JSON in anderer Form, wird zu einer <see cref="ForgeResponseException"/>.
     /// </summary>
     internal static async Task<Dictionary<DateOnly, int>> ParseHeatmapAsync(Stream stream, CancellationToken ct)
     {
@@ -101,7 +102,7 @@ public static class GiteaClient
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException
                                        or FormatException or ArgumentOutOfRangeException or OverflowException)
         {
-            throw new GiteaResponseException("Adresse antwortet nicht wie ein Gitea");
+            throw new ForgeResponseException("Adresse antwortet nicht wie Gitea oder Forgejo");
         }
     }
 }
