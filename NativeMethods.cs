@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 internal static class NativeMethods
 {

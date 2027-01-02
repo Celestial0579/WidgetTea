@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public partial class MainWindow : Window
 {
@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private static readonly Brush OfflineBrush = Freeze(new SolidColorBrush(Color.FromRgb(0x6E, 0x76, 0x81)));
     private static readonly Brush ErrorBrush = Freeze(new SolidColorBrush(Color.FromRgb(0xD2, 0x99, 0x22)));
 
-    // Stufe 0 = keine Contributions, 1–4 = zunehmend hellere Blautöne wie in der Gitea-Heatmap.
+    // Stufe 0 = keine Contributions, 1–4 = zunehmend hellere Blautöne wie in der Heatmap von Gitea.
     private static readonly Brush[] Levels =
     [
         Freeze(new SolidColorBrush(Color.FromRgb(0x2D, 0x2E, 0x31))),
@@ -127,7 +127,7 @@ public partial class MainWindow : Window
     private void ApplyConfig()
     {
         _refreshTimer.Interval = TimeSpan.FromMinutes(Math.Max(1, _config.RefreshMinutes));
-        TitleText.Text = string.IsNullOrWhiteSpace(_config.Username) ? "Gitea" : $"Gitea · {_config.Username}";
+        TitleText.Text = string.IsNullOrWhiteSpace(_config.Username) ? "ForgeGlance" : $"ForgeGlance · {_config.Username}";
     }
 
     private DispatcherTimer? _soonTimer;
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var days = await GiteaClient.FetchHeatmapAsync(_config, CredentialStore.Load(), CancellationToken.None);
+            var days = await ForgeClient.FetchHeatmapAsync(_config, CredentialStore.Load(), CancellationToken.None);
             _cache = new HeatmapCache
             {
                 Username = _config.Username,
@@ -176,7 +176,7 @@ public partial class MainWindow : Window
             Render();
             SetStatus($"Aktualisiert {_cache.LastSync:HH:mm}", OnlineBrush);
         }
-        catch (GiteaException ex)
+        catch (ForgeException ex)
         {
             RenderFromCache();
             SetStatus(ex.Message + CacheSuffix(), ErrorBrush);
@@ -184,7 +184,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             RenderFromCache();
-            SetStatus(HasCache ? $"Offline – Stand {_cache!.LastSync.ToString("dd.MM. HH:mm", German)}" : "Gitea nicht erreichbar – noch keine Daten",
+            SetStatus(HasCache ? $"Offline – Stand {_cache!.LastSync.ToString("dd.MM. HH:mm", German)}" : "Server nicht erreichbar – noch keine Daten",
                 OfflineBrush);
         }
         finally
@@ -217,7 +217,7 @@ public partial class MainWindow : Window
         var today = DateOnly.FromDateTime(DateTime.Today);
         _renderedDay = today;
 
-        // Wie Gitea: Spalten = Wochen (Sonntag oben), letzte Spalte = aktuelle Woche.
+        // Wie Gitea und Forgejo: Spalten = Wochen (Sonntag oben), letzte Spalte = aktuelle Woche.
         var start = today.AddDays(-(int)today.DayOfWeek - (Weeks - 1) * 7);
 
         int max = Math.Max(1, days.Where(kv => kv.Key >= start && kv.Key <= today).Select(kv => kv.Value).DefaultIfEmpty(0).Max());

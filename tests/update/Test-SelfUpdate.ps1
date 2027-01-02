@@ -5,10 +5,10 @@
 
 .DESCRIPTION
   Gedacht für die CI (windows-latest). Die Update-Quelle ist hier nicht GitHub, sondern ein kleiner Server auf
-  diesem Rechner, der sich wie ein Gitea verhält. Dafür baut das Skript die App zweimal mit dieser Quelle als
-  <UpdateRepository>: einmal in der Version aus WidgetTea.csproj und einmal als 9.9.9, das „neuere Release".
+  diesem Rechner, der sich wie Gitea oder Forgejo verhält. Dafür baut das Skript die App zweimal mit dieser Quelle als
+  <UpdateRepository>: einmal in der Version aus ForgeGlance.csproj und einmal als 9.9.9, das „neuere Release".
 
-  ACHTUNG: Das Skript installiert und deinstalliert WidgetTea für den angemeldeten Benutzer und überschreibt dessen
+  ACHTUNG: Das Skript installiert und deinstalliert ForgeGlance für den angemeldeten Benutzer und überschreibt dessen
   Einstellungen unter %LOCALAPPDATA%\WidgetTea. Außerhalb der CI läuft es deshalb nur mit -Force. Es braucht
   Administratorrechte (für den Server), das .NET SDK und NSIS.
 
@@ -34,11 +34,11 @@ $ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version Latest
 
 if ($env:CI -ne 'true' -and -not $Force) {
-    throw 'Dieses Skript verändert die WidgetTea-Installation des angemeldeten Benutzers. Außerhalb der CI nur mit -Force.'
+    throw 'Dieses Skript verändert die ForgeGlance-Installation des angemeldeten Benutzers. Außerhalb der CI nur mit -Force.'
 }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-[xml]$proj = Get-Content (Join-Path $root 'WidgetTea.csproj')
+[xml]$proj = Get-Content (Join-Path $root 'ForgeGlance.csproj')
 $version = $proj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $newVersion = '9.9.9'
 # In der CI liegt der Arbeitsordner, und mit ihm der Installationsordner, außerhalb jedes Profils. Dort prüft das Setup
@@ -56,7 +56,7 @@ $settingsDir = Join-Path $env:LOCALAPPDATA 'WidgetTea'
 $attemptFile = Join-Path $settingsDir 'update-attempt.json'
 $regKey = 'HKCU:\Software\Celestial0579\WidgetTea'
 
-if (((Test-Path $regKey) -or (Test-Path 'HKCU:\Software\WidgetTea')) -and -not $Force) { throw "WidgetTea ist auf diesem Rechner schon installiert ($regKey). Abbruch." }
+if (((Test-Path $regKey) -or (Test-Path 'HKCU:\Software\WidgetTea')) -and -not $Force) { throw "ForgeGlance ist auf diesem Rechner schon installiert ($regKey). Abbruch." }
 # Vollzugriff nur für den Benutzer, SYSTEM und die Administratoren, nichts geerbt; wie in Test-Installer.ps1.
 # Auf dem ARM64-Runner lehnte das Setup einen so vorbereiteten Ordner ab, weil Authenticated Users ihn ändern durfte.
 # Deshalb entfernt der Helfer nach icacls jeden Eintrag eines anderen Kontos einzeln, und zum Schluss muss die Liste
@@ -135,7 +135,7 @@ function Invoke-Checked([string]$What, [scriptblock]$Call) {
 function Set-Offer([string]$SetupFile) {
     Copy-Item -LiteralPath $SetupFile -Destination (Join-Path $serve 'setup.exe') -Force
     $hash = (Get-FileHash -LiteralPath $SetupFile -Algorithm SHA256).Hash.ToLowerInvariant()
-    Set-Content -LiteralPath (Join-Path $serve 'setup.exe.sha256') -Value "$hash  WidgetTea-$newVersion-setup.exe" -Encoding ascii -NoNewline
+    Set-Content -LiteralPath (Join-Path $serve 'setup.exe.sha256') -Value "$hash  ForgeGlance-$newVersion-setup.exe" -Encoding ascii -NoNewline
     Remove-Item -LiteralPath $requests -ErrorAction SilentlyContinue
 }
 
@@ -152,8 +152,8 @@ $repository = "$base/pruefung/widgettea"
 $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") |
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $makensis) { throw 'NSIS nicht gefunden' }
-$csproj = Join-Path $root 'WidgetTea.csproj'
-$nsi = Join-Path $root 'installer\WidgetTea.nsi'
+$csproj = Join-Path $root 'ForgeGlance.csproj'
+$nsi = Join-Path $root 'installer\ForgeGlance.nsi'
 
 # Die App zweimal, beide mit dem lokalen Server als Update-Quelle.
 $payloadOld = Join-Path $work 'programm-alt'
@@ -164,8 +164,8 @@ Invoke-Checked 'dotnet publish (bisherige Version)' {
 Invoke-Checked 'dotnet publish (neue Version)' {
     dotnet publish $csproj -c Release -r win-x64 --self-contained false "-p:UpdateRepository=$repository" "-p:Version=$newVersion" -p:DebugType=none -o $payloadNew
 }
-$setupOld = Join-Path $work "WidgetTea-$version-setup.exe"
-$setupNew = Join-Path $work "WidgetTea-$newVersion-setup.exe"
+$setupOld = Join-Path $work "ForgeGlance-$version-setup.exe"
+$setupNew = Join-Path $work "ForgeGlance-$newVersion-setup.exe"
 Invoke-Checked 'makensis (bisherige Version)' { & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$payloadOld" "/DOUTFILE=$setupOld" $nsi }
 Invoke-Checked 'makensis (neue Version)' { & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$newVersion" "/DSRCDIR=$payloadNew" "/DOUTFILE=$setupNew" $nsi }
 Ok "App und Setup gebaut: $version und $newVersion, Update-Quelle $repository"
@@ -177,14 +177,14 @@ $setupBroken = Join-Path $work 'kaputtes-setup.exe'
 Set-Content -LiteralPath (Join-Path $work 'kaputt.cs') -Encoding ascii -Value 'public static class Kaputt { public static int Main() { return 1; } }'
 Invoke-Checked 'csc (kaputtes Setup)' { & $csc /nologo "/out:$setupBroken" (Join-Path $work 'kaputt.cs') }
 
-# Der Server: antwortet wie ein Gitea auf die Frage nach dem neuesten Release, liefert Setup und Prüfsumme und
+# Der Server: antwortet wie Gitea oder Forgejo auf die Frage nach dem neuesten Release, liefert Setup und Prüfsumme und
 # schreibt jede Anfrage auf. Die Dateien liegen wie bei Gitea unter <Repo>/releases/download/<Tag>/: Von anderswo
 # lädt die App nichts (Issue 35).
 Set-Content -LiteralPath (Join-Path $serve 'release.json') -Encoding ascii -Value @"
 {"tag_name": "v$newVersion", "html_url": "$repository/releases/tag/v$newVersion", "draft": false, "prerelease": false,
  "assets": [
-   {"name": "WidgetTea-$newVersion-setup.exe", "browser_download_url": "$repository/releases/download/v$newVersion/WidgetTea-$newVersion-setup.exe"},
-   {"name": "WidgetTea-$newVersion-setup.exe.sha256", "browser_download_url": "$repository/releases/download/v$newVersion/WidgetTea-$newVersion-setup.exe.sha256"} ]}
+   {"name": "ForgeGlance-$newVersion-setup.exe", "browser_download_url": "$repository/releases/download/v$newVersion/ForgeGlance-$newVersion-setup.exe"},
+   {"name": "ForgeGlance-$newVersion-setup.exe.sha256", "browser_download_url": "$repository/releases/download/v$newVersion/ForgeGlance-$newVersion-setup.exe.sha256"} ]}
 "@
 Set-Content -LiteralPath (Join-Path $serve 'heatmap.json') -Encoding ascii -Value '[{"timestamp": 1762948800, "contributions": 3}]'
 $serverScript = Join-Path $work 'server.ps1'

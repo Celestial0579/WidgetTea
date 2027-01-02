@@ -1,8 +1,8 @@
-﻿# Erzeugt Assets\WidgetTea.ico (16–256 px, PNG-komprimiert): 3x3-Kacheln in den Heatmap-Blautönen.
+﻿# Erzeugt Assets\ForgeGlance.ico (16–256 px, PNG-komprimiert): 3x3-Kacheln in den Heatmap-Blautönen.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$out = Join-Path $PSScriptRoot '..\Assets\WidgetTea.ico'
+$out = Join-Path $PSScriptRoot '..\Assets\ForgeGlance.ico'
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 
 $shades = @('#26406A', '#305690', '#4573BC', '#7DA2DC') | ForEach-Object { [System.Drawing.ColorTranslator]::FromHtml($_) }

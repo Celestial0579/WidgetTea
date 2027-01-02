@@ -1,11 +1,60 @@
 using System;
+#if STORE
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Windows.ApplicationModel;
+#else
 using Microsoft.Win32;
+#endif
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public static class Autostart
 {
+#if STORE
+    /// <summary>Muss zur TaskId in store/AppxManifest.xml passen.</summary>
+    private const string TaskId = "ForgeGlanceAutostart";
+
+    /// <summary>
+    /// Im Store-Paket führt Windows den Autostart selbst; ein Run-Wert aus dem Paket heraus bliebe wirkungslos.
+    /// Hat der Nutzer ihn im Task-Manager abgeschaltet, darf die App ihn nicht wieder einschalten. Dann öffnet sich
+    /// die Windows-Seite „Autostart-Apps“, auf der er das selbst tun kann.
+    /// </summary>
+    public static bool Enabled
+    {
+        // Über Task.Run, damit das Warten den UI-Thread nicht mit sich selbst blockiert.
+        get => Task.Run(async () => IsOn((await StartupTask.GetAsync(TaskId)).State)).GetAwaiter().GetResult();
+        set
+        {
+            var state = Task.Run(async () =>
+            {
+                var task = await StartupTask.GetAsync(TaskId);
+                if (value && !IsOn(task.State))
+                    return await task.RequestEnableAsync();
+                if (!value && IsOn(task.State))
+                    task.Disable();
+                return task.State;
+            }).GetAwaiter().GetResult();
+
+            if (!value || IsOn(state))
+                return;
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true });
+            }
+            catch (Win32Exception)
+            {
+                // Die Einstellungen sind gesperrt; das Häkchen zeigt beim nächsten Öffnen den wahren Stand.
+            }
+        }
+    }
+
+    private static bool IsOn(StartupTaskState state) =>
+        state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+#else
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// <summary>Der alte Name bleibt, sonst stünden nach dem Update zwei Einträge da oder der Autostart wäre weg.</summary>
     private const string ValueName = "WidgetTea";
 
     /// <summary>
@@ -44,6 +93,7 @@ public static class Autostart
                 key.DeleteValue(ValueName, throwOnMissingValue: false);
         }
     }
+#endif
 
     /// <summary>Hat Windows den Autostart abgeschaltet? (erstes Byte ungerade, z.B. 03 statt 02)</summary>
     internal static bool IsDisabledByWindows(byte[]? approved) => approved is { Length: > 0 } && (approved[0] & 1) == 1;

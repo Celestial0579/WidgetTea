@@ -12,16 +12,16 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 /// <summary>
-/// Prüft die Releases des Repositorys (GitHub oder Gitea) auf eine neuere Version und spielt sie ein
+/// Prüft die Releases des Repositorys (GitHub, Gitea oder Forgejo) auf eine neuere Version und spielt sie ein
 /// (Prinzip wie in Lagerfeuer: releases/latest abfragen, Tag als Versionsnummer vergleichen,
 /// Entwürfe und Vorabversionen ignorieren).
 ///
 /// Erwartete Release-Assets (erzeugt von build/release.ps1):
-///   WidgetTea-&lt;ver&gt;-setup.exe          → wird still mit /S /RESTART ausgeführt
-///   WidgetTea-&lt;ver&gt;-setup.exe.sha256   → SHA-256 des Setups; ohne passende Prüfsumme kein Update
+///   ForgeGlance-&lt;ver&gt;-setup.exe          → wird still mit /S /RESTART ausgeführt
+///   ForgeGlance-&lt;ver&gt;-setup.exe.sha256   → SHA-256 des Setups; ohne passende Prüfsumme kein Update
 /// </summary>
 public sealed class UpdateService
 {
@@ -29,12 +29,18 @@ public sealed class UpdateService
 
     public static Version CurrentVersion { get; } = Normalize(AppAssembly.GetName().Version ?? new Version(0, 0, 0));
 
-    /// <summary>z.B. https://github.com/Celestial0579/WidgetTea – aus WidgetTea.csproj (UpdateRepository).</summary>
-    public static string? RepositoryUrl { get; } = AppAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-        .FirstOrDefault(a => a.Key == "UpdateRepository")?.Value is { Length: > 0 } url ? url.TrimEnd('/') : null;
+    /// <summary>z.B. https://github.com/Celestial0579/WidgetTea – aus ForgeGlance.csproj (UpdateRepository).</summary>
+    public static string? RepositoryUrl { get; } = Metadata("UpdateRepository");
+
+    /// <summary>Dasselbe Repository unter dem Namen, den es nach der Umbenennung trägt (RenamedRepository), oder null.</summary>
+    private static string? RenamedRepositoryUrl { get; } = Metadata("RenamedRepository");
+
+    private static string? Metadata(string key) => AppAssembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(a => a.Key == key)?.Value is { Length: > 0 } url ? url.TrimEnd('/') : null;
 
     public static bool IsConfigured => RepositoryUrl != null;
 
+    // Der alte Name bleibt: Hierhin lädt auch WidgetTea bis 1.1.5, und die neue Fassung räumt es beim Start auf.
     private static string TempDir => Path.Combine(Path.GetTempPath(), "WidgetTea-Update");
 
     /// <summary>Ordner, unter dem die geladenen Setups liegen; in Tests ein anderer als im Betrieb.</summary>
@@ -59,7 +65,7 @@ public sealed class UpdateService
     internal UpdateService(string? token, HttpMessageHandler handler, string? tokenRepository = null)
     {
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(5) };
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("WidgetTea", CurrentVersion.ToString(3)));
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ForgeGlance", CurrentVersion.ToString(3)));
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         // Das Token geht nicht als Standard-Header mit, sondern nur in Anfragen an den Host des Update-Repos
         // (siehe Send): Eine Download-Adresse auf einem anderen Host bekommt es nie.
@@ -87,8 +93,8 @@ public sealed class UpdateService
 
     /// <summary>
     /// Nur Dateien aus den Releases des Update-Repos selbst, mit dessen Schema:
-    /// https://github.com/owner/repo/releases/download/… bzw. https://gitea/[unterpfad/]owner/repo/releases/download/…
-    /// Ein Repo über https (wie das ausgelieferte auf GitHub) lässt also nur https zu. Ein Gitea, das selbst nur über
+    /// https://github.com/owner/repo/releases/download/… bzw. https://host/[unterpfad/]owner/repo/releases/download/…
+    /// Ein Repo über https (wie das ausgelieferte auf GitHub) lässt also nur https zu. Ein eigener Server, der selbst nur über
     /// http erreichbar ist, liefert schon die Release-Liste ungeschützt; https allein für die Downloads schützte dort
     /// nichts. Den Weiterleitungen von dort (bei GitHub auf den Speicher-Host) folgt der Client danach selbst.
     /// </summary>
@@ -107,23 +113,31 @@ public sealed class UpdateService
     }
 
     /// <summary>
-    /// Token der Widget-Einstellungen nur mitschicken, wenn das Update-Repo auf demselben Gitea liegt
+    /// Token der Widget-Einstellungen nur mitschicken, wenn das Update-Repo auf demselben Server liegt
     /// (für Repos, die nur angemeldet sichtbar sind) – nie an einen fremden Host.
     /// </summary>
     public static string? TokenFor(AppSettings settings)
     {
         if (RepositoryUrl == null ||
             !Uri.TryCreate(RepositoryUrl, UriKind.Absolute, out var repo) ||
-            !Uri.TryCreate(settings.BaseUrl, UriKind.Absolute, out var gitea))
+            !Uri.TryCreate(settings.BaseUrl, UriKind.Absolute, out var server))
             return null;
-        return Uri.Compare(repo, gitea, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0
+        return Uri.Compare(repo, server, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0
             ? CredentialStore.Load()
             : null;
     }
 
-    /// <summary>Neueres Release oder null. Wirft bei Netzwerkfehlern (Gitea nicht erreichbar).</summary>
+    /// <summary>Neueres Release oder null. Wirft bei Netzwerkfehlern (Server nicht erreichbar).</summary>
     public Task<UpdateInfo?> CheckAsync(CancellationToken ct = default) =>
-        RepositoryUrl == null ? Task.FromResult<UpdateInfo?>(null) : CheckAsync(RepositoryUrl, CurrentVersion, ct);
+        RepositoryUrl == null ? Task.FromResult<UpdateInfo?>(null) : CheckAsync(RenamedRepositoryUrl, RepositoryUrl, CurrentVersion, ct);
+
+    /// <summary>
+    /// Fragt zuerst unter dem neuen Namen des Repositorys, dann unter dem bisherigen. Nach der Umbenennung leitet GitHub
+    /// die Abfrage unter dem alten Namen zwar um, nennt die Downloads aber mit dem neuen, und die wiese
+    /// <see cref="IsReleaseDownload"/> ab. Vor der Umbenennung gibt es unter dem neuen Namen nichts (404).
+    /// </summary>
+    internal async Task<UpdateInfo?> CheckAsync(string? renamedUrl, string repositoryUrl, Version currentVersion, CancellationToken ct = default) =>
+        (renamedUrl == null ? null : await CheckAsync(renamedUrl, currentVersion, ct)) ?? await CheckAsync(repositoryUrl, currentVersion, ct);
 
     /// <summary>Die Abfrage selbst, mit Repository und laufender Version als Angaben von außen.</summary>
     internal async Task<UpdateInfo?> CheckAsync(string repositoryUrl, Version currentVersion, CancellationToken ct = default)
@@ -133,7 +147,7 @@ public sealed class UpdateService
             return null; // noch kein Release (oder Repo nicht sichtbar)
         resp.EnsureSuccessStatusCode();
 
-        var release = await resp.Content.ReadFromJsonAsync<GiteaRelease>(ct);
+        var release = await resp.Content.ReadFromJsonAsync<ForgeRelease>(ct);
         if (release is null || release.Draft || release.Prerelease)
             return null;
         if (!TryParseVersion(release.TagName, out var version) || version <= currentVersion)
@@ -141,7 +155,7 @@ public sealed class UpdateService
 
         // Unvollständige Antworten (assets oder name fehlen) gelten als „kein Setup“, nicht als Fehler. Dateien, die
         // nicht aus den Releases des Update-Repos kommen (Host, Pfad, Schema), werden nicht angefasst.
-        var assets = (release.Assets ?? []).OfType<GiteaAsset>()
+        var assets = (release.Assets ?? []).OfType<ForgeAsset>()
             .Where(a => a.Name is { Length: > 0 } && IsReleaseDownload(a.BrowserDownloadUrl, repositoryUrl))
             .ToArray();
         var setup = assets.FirstOrDefault(a => a.Name!.EndsWith("-setup.exe", StringComparison.OrdinalIgnoreCase));
@@ -267,7 +281,7 @@ public sealed class UpdateService
 
     /// <summary>
     /// https://github.com/owner/repo         → https://api.github.com/repos/owner/repo/releases/latest
-    /// https://host[/unterpfad]/owner/repo   → https://host[/unterpfad]/api/v1/repos/owner/repo/releases/latest (Gitea)
+    /// https://host[/unterpfad]/owner/repo   → https://host[/unterpfad]/api/v1/repos/owner/repo/releases/latest (Gitea, Forgejo)
     /// Beide liefern tag_name, html_url, draft, prerelease und assets[].browser_download_url.
     /// </summary>
     internal static string LatestReleaseApi(string repositoryUrl)
@@ -295,16 +309,16 @@ public sealed class UpdateService
 
     private static Version Normalize(Version v) => new(v.Major, Math.Max(0, v.Minor), Math.Max(0, v.Build));
 
-    private sealed class GiteaRelease
+    private sealed class ForgeRelease
     {
         [JsonPropertyName("tag_name")] public string? TagName { get; set; }
         [JsonPropertyName("html_url")] public string? HtmlUrl { get; set; }
         [JsonPropertyName("draft")] public bool Draft { get; set; }
         [JsonPropertyName("prerelease")] public bool Prerelease { get; set; }
-        [JsonPropertyName("assets")] public GiteaAsset?[]? Assets { get; set; }
+        [JsonPropertyName("assets")] public ForgeAsset?[]? Assets { get; set; }
     }
 
-    private sealed class GiteaAsset
+    private sealed class ForgeAsset
     {
         [JsonPropertyName("name")] public string? Name { get; set; }
         [JsonPropertyName("browser_download_url")] public string? BrowserDownloadUrl { get; set; }

@@ -7,7 +7,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public partial class SettingsWindow : Window
 {
@@ -27,8 +27,9 @@ public partial class SettingsWindow : Window
         AutostartBox.IsChecked = Autostart.Enabled;
         IgnoreCertBox.IsChecked = settings.IgnoreCertificateErrors;
         AutoUpdateBox.IsChecked = settings.AutoUpdate;
-        AutoUpdateBox.IsEnabled = UpdateService.IsConfigured;
-        VersionText.Text = $"WidgetTea {UpdateService.CurrentVersion.ToString(3)} · MIT-Lizenz · © 2026 Tim Heyne";
+        // Ohne Update-Quelle (Store-Paket) gibt es nichts einzustellen.
+        AutoUpdateBox.Visibility = UpdateService.IsConfigured ? Visibility.Visible : Visibility.Collapsed;
+        VersionText.Text = $"ForgeGlance {UpdateService.CurrentVersion.ToString(3)} · MIT-Lizenz · © 2026 Tim Heyne";
         TokenHint.Text = CredentialStore.HasToken
             ? "Ein Token ist verschlüsselt gespeichert. Leer lassen, um es zu behalten."
             : "Wird verschlüsselt im Windows-Profil gespeichert (DPAPI).";
@@ -60,7 +61,7 @@ public partial class SettingsWindow : Window
 
         if (!candidate.IsComplete)
         {
-            ShowResult("Bitte Gitea-Adresse und Benutzername angeben.", FailBrush);
+            ShowResult("Bitte Server-Adresse und Benutzername angeben.", FailBrush);
             return null;
         }
         if (candidate.RefreshMinutes < 0)
@@ -84,13 +85,13 @@ public partial class SettingsWindow : Window
         ShowResult("Verbinde …", Brushes.Gray);
         try
         {
-            var days = await GiteaClient.FetchHeatmapAsync(candidate, EnteredOrStoredToken(), CancellationToken.None);
+            var days = await ForgeClient.FetchHeatmapAsync(candidate, EnteredOrStoredToken(), CancellationToken.None);
             int total = 0;
             foreach (var count in days.Values)
                 total += count;
             ShowResult($"Verbindung OK – {total} Beiträge im letzten Jahr.", OkBrush);
         }
-        catch (GiteaException ex)
+        catch (ForgeException ex)
         {
             ShowResult(ex.Message, FailBrush);
         }
@@ -132,13 +133,13 @@ public partial class SettingsWindow : Window
     {
         if (string.IsNullOrWhiteSpace(BaseUrlBox.Text))
         {
-            ShowResult("Zuerst die Gitea-Adresse eintragen.", FailBrush);
+            ShowResult("Zuerst die Server-Adresse eintragen.", FailBrush);
             return;
         }
         // Die Adresse geht an die Shell. Nur http und https: Alles andere öffnete irgendein Programm oder gar keines.
         if (!AppSettings.TryNormalizeBaseUrl(BaseUrlBox.Text, out var url))
         {
-            ShowResult("Die Gitea-Adresse muss mit http:// oder https:// beginnen.", FailBrush);
+            ShowResult("Die Server-Adresse muss mit http:// oder https:// beginnen.", FailBrush);
             return;
         }
         try

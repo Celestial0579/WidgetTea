@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Die EXE heißt weiter wie vor der Umbenennung (bis 1.1.5 WidgetTea): Autostart und Setup
+         bestehender Installationen finden sie unter diesem Namen. Zu sehen sind Product und AssemblyTitle. -->
+    <AssemblyName>WidgetTea</AssemblyName>
+    <RootNamespace>ForgeGlance</RootNamespace>
+    <ApplicationIcon>Assets\ForgeGlance.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WFO0003 will die DPI-Angabe über die WinForms-API statt im Manifest. Die App ist aber WPF (WinForms nur für das
+         Tray-Symbol), und WPF richtet sich nach dem Manifest. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+
+    <Version>1.2.0</Version>
+    <Product>ForgeGlance</Product>
+    <!-- Erscheint als „Dateibeschreibung“ in den Eigenschaften der EXE und im Task-Manager. -->
+    <AssemblyTitle>ForgeGlance – Contributions aus Gitea und Forgejo</AssemblyTitle>
+    <Authors>Tim Heyne</Authors>
+    <Company>Celestial0579</Company>
+    <Copyright>Copyright © 2026 Tim Heyne – MIT-Lizenz</Copyright>
+
+    <!-- Repository auf GitHub, Gitea oder Forgejo, dessen Releases der Updater abfragt (leer = Updater aus). -->
+    <UpdateRepository>https://github.com/Celestial0579/WidgetTea</UpdateRepository>
+    <!-- Name des Repositorys nach seiner Umbenennung. Der Updater fragt dort zuerst; solange es ihn nicht gibt, gilt die Adresse
+         oben. Steht oben der neue Name, kann diese Zeile samt AssemblyMetadata unten weg. -->
+    <RenamedRepository>https://github.com/Celestial0579/ForgeGlance</RenamedRepository>
+
+    <!-- Fassung für den Microsoft Store (build\store-paket.ps1 setzt StorePackage=true): ohne Selbst-Update (unten), Autostart
+         über das Paket. Die Windows-Version im TargetFramework bringt die dafür nötige Windows-Schnittstelle mit. -->
+    <TargetFramework Condition="'$(StorePackage)' == 'true'">net10.0-windows10.0.19041.0</TargetFramework>
+    <DefineConstants Condition="'$(StorePackage)' == 'true'">$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" Condition="'$(StorePackage)' != 'true'" />
+    <!-- Nur zur ausgelieferten Quelle: Ein Bau mit anderer Quelle (Selbst-Update-Prüfung) fragt nicht auf GitHub nach. -->
+    <AssemblyMetadata Include="RenamedRepository" Value="$(RenamedRepository)" Condition="'$(StorePackage)' != 'true' and '$(UpdateRepository)' == 'https://github.com/Celestial0579/WidgetTea'" />
+    <EmbeddedResource Include="Assets\ForgeGlance.ico" LogicalName="ForgeGlance.ico" />
+  </ItemGroup>
+
+  <!-- Diese Projektdatei liegt im Wurzelverzeichnis und erfasst sonst alles darunter – auch das Testprojekt. -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+    <None Remove="tests\**" />
+    <InternalsVisibleTo Include="ForgeGlance.Tests" />
+  </ItemGroup>
+
+</Project>

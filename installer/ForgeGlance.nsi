@@ -1,14 +1,14 @@
-; NSIS-Installer für WidgetTea (Gitea-Contributions als Desktop-Widget)
+; NSIS-Installer für ForgeGlance (Contributions aus Gitea und Forgejo als Desktop-Widget), bis 1.1.5 WidgetTea
 ;
-; Installiert pro Benutzer nach %LOCALAPPDATA%\Programs\WidgetTea – ohne Adminrechte.
+; Installiert pro Benutzer nach %LOCALAPPDATA%\Programs\ForgeGlance – ohne Adminrechte.
 ; Dadurch kann der eingebaute Updater Updates ohne UAC-Abfrage einspielen.
 ;
 ; Aufruf über build/release.ps1, oder manuell:
-;   makensis /INPUTCHARSET UTF8 /DVERSION=1.0.0 /DSRCDIR=<publish-ordner> /DOUTFILE=<setup.exe> WidgetTea.nsi
+;   makensis /INPUTCHARSET UTF8 /DVERSION=1.0.0 /DSRCDIR=<publish-ordner> /DOUTFILE=<setup.exe> ForgeGlance.nsi
 ; (ruft beim Übersetzen New-PayloadList.ps1 über Windows PowerShell auf, für die Dateiliste der Deinstallation)
 ;
-; Unbeaufsichtigt:  WidgetTea-…-setup.exe /S [/D=C:\Pfad]
-; Vom Updater:      WidgetTea-…-setup.exe /S /RESTART   (wartet auf das Beenden der App und startet sie danach neu)
+; Unbeaufsichtigt:  ForgeGlance-…-setup.exe /S [/D=C:\Pfad]
+; Vom Updater:      ForgeGlance-…-setup.exe /S /RESTART   (wartet auf das Beenden der App und startet sie danach neu)
 ; Deinstallation:   uninstall.exe /S
 ;
 ; Fehlt die .NET-Laufzeit, entscheidet sich das vor dem ersten Schreibzugriff (.onInit):
@@ -23,7 +23,7 @@ RequestExecutionLevel user
 ; Ab NSIS 3.04 lädt das Setup Systembibliotheken nur aus System32: Ein Setup im Download-Ordner zieht keine
 ; fremden DLLs nach, die dort zufällig liegen (Issue 43, A5). Ein älteres NSIS baut deshalb nicht.
 !if ${NSIS_PACKEDVERSION} < 0x03004000
-  !error "WidgetTea braucht NSIS 3.04 oder neuer (gefunden: ${NSIS_VERSION})."
+  !error "ForgeGlance braucht NSIS 3.04 oder neuer (gefunden: ${NSIS_VERSION})."
 !endif
 
 !ifndef VERSION
@@ -33,10 +33,10 @@ RequestExecutionLevel user
   !error "SRCDIR fehlt (/DSRCDIR=<dotnet publish Ausgabeordner>)"
 !endif
 !ifndef OUTFILE
-  !define OUTFILE "WidgetTea-${VERSION}-setup.exe"
+  !define OUTFILE "ForgeGlance-${VERSION}-setup.exe"
 !endif
 !ifndef ICON
-  !define ICON "..\Assets\WidgetTea.ico"
+  !define ICON "..\Assets\ForgeGlance.ico"
 !endif
 !ifndef HOMEPAGE
   !define HOMEPAGE ""
@@ -54,16 +54,20 @@ RequestExecutionLevel user
 !tempfile MANIFESTFILE
 !system 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${__FILEDIR__}\New-PayloadList.ps1" -Source "${SRCDIR}" -Out "${PAYLOADLIST}" -Manifest "${MANIFESTFILE}" -ManifestHeader "${MANIFESTHEAD}" -Also LICENSE.txt' = 0
 
-!define APPNAME     "WidgetTea"
-!define DISPLAYNAME "WidgetTea – Gitea-Contributions auf dem Desktop"
+!define APPNAME     "ForgeGlance"
+; Bis 1.1.5 hieß das Programm WidgetTea. Was keiner liest, aber jede bestehende Installation ausmacht, trägt weiter den
+; alten Namen: Registry-Einträge, Autostart, Datenordner, EXE, Dateiliste und Mutex. So aktualisiert das Setup eine alte
+; Fassung an Ort und Stelle, ohne Umzug. Nicht ändern.
+!define KENNUNG     "WidgetTea"
+!define DISPLAYNAME "ForgeGlance – Contributions aus Gitea und Forgejo"
 !define PUBLISHER   "Celestial0579"
-!define EXENAME     "WidgetTea.exe"
-!define UNINSTKEY   "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}"
+!define EXENAME     "${KENNUNG}.exe"
+!define UNINSTKEY   "Software\Microsoft\Windows\CurrentVersion\Uninstall\${KENNUNG}"
 ; Eigene Einträge unter dem Herstellerschlüssel, wie unter Windows üblich (Software\<Hersteller>\<Produkt>).
 ; Bis 1.1.2 lag der Installationsort direkt unter Software\WidgetTea; das Setup zieht ihn um (.onInit, SecMain).
 !define VENDORKEY   "Software\${PUBLISHER}"
-!define SETTINGSKEY "${VENDORKEY}\${APPNAME}"
-!define OLDSETTINGSKEY "Software\${APPNAME}"
+!define SETTINGSKEY "${VENDORKEY}\${KENNUNG}"
+!define OLDSETTINGSKEY "Software\${KENNUNG}"
 !define STARTUPAPPROVEDKEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 !define RUNKEY      "Software\Microsoft\Windows\CurrentVersion\Run"
 !define PRODUCT     "${APPNAME}"
@@ -71,14 +75,14 @@ RequestExecutionLevel user
 ; Einstellungsdatei der App und die Schreibweisen von „Updates automatisch installieren“ darin.
 ; Die App schreibt eingerückt, also mit Leerzeichen nach dem Doppelpunkt. Je zwei Fassungen sind gleich lang,
 ; damit das Setup den Wert an Ort und Stelle umstellen kann (siehe PatchFile.nsh).
-!define SETTINGSFILE "$LOCALAPPDATA\${APPNAME}\settings.json"
+!define SETTINGSFILE "$LOCALAPPDATA\${KENNUNG}\settings.json"
 !define AU_ON        '"autoUpdate": true'
 !define AU_OFF       '"autoUpdate":false'    ; so schreibt es PauseAutoUpdate
 !define AU_OFF_APP   '"autoUpdate": false'   ; so schreibt es die App beim nächsten Speichern
 !define AU_ON_PAD    '"autoUpdate": true '   ; gleich lang wie AU_OFF_APP; das Leerzeichen vor dem Komma ist gültiges JSON
 ; Leere Merkerdatei: Das Setup hat die Updates ausgeschaltet. Sie liegt neben den Einstellungen und nicht in
 ; der Registry, damit sie eine Deinstallation genau dann überlebt, wenn die Einstellungen es auch tun.
-!define PAUSEDFILE   "$LOCALAPPDATA\${APPNAME}\autoupdate-paused"
+!define PAUSEDFILE   "$LOCALAPPDATA\${KENNUNG}\autoupdate-paused"
 ; Bricht das Setup im stillen Modus (/S) ab, sieht niemand die Meldung. Dann steht sie hier, etwa für die CI oder ein
 ; Verteilungsskript. Der Temp-Ordner gehört dem Benutzer; die Datei wird bei jedem stillen Abbruch neu geschrieben.
 !define SETUPLOG     "$TEMP\${APPNAME}-Setup.log"
@@ -102,12 +106,12 @@ RequestExecutionLevel user
   !define DOTNET_URL    "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe"
 !endif
 ; Nachfragen mit Zeitablauf tragen denselben Fenstertitel wie die übrigen Meldungen des Setups.
-!define SETUPCAPTION    "WidgetTea ${VERSION} – Installation"
+!define SETUPCAPTION    "ForgeGlance ${VERSION} – Installation"
 !define DOTNET_CAPTION  "${SETUPCAPTION}"
 
 Name "${APPNAME}"
 Caption "${SETUPCAPTION}"
-UninstallCaption "WidgetTea – Deinstallation"
+UninstallCaption "ForgeGlance – Deinstallation"
 OutFile "${OUTFILE}"
 BrandingText "${APPNAME} ${VERSION}"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
@@ -140,17 +144,17 @@ Var Meldung            ; Text eines Abbruchs, für ShowRefusal und LogSilent
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
-!define MUI_FINISHPAGE_RUN_TEXT "WidgetTea jetzt starten"
+!define MUI_FINISHPAGE_RUN_TEXT "ForgeGlance jetzt starten"
 
-!define MUI_WELCOMEPAGE_TITLE "Willkommen bei WidgetTea"
-!define MUI_WELCOMEPAGE_TEXT "WidgetTea zeigt deine Contributions aus Gitea als Heatmap direkt auf dem Desktop – auch offline mit dem zuletzt geladenen Stand.$\r$\n$\r$\nDie Installation erfolgt nur für dein Benutzerkonto und braucht keine Administratorrechte, sobald die .NET Desktop Runtime 10 vorhanden ist. Updates holt sich WidgetTea später selbst.$\r$\n$\r$\nKlicke auf „Weiter“, um fortzufahren."
+!define MUI_WELCOMEPAGE_TITLE "Willkommen bei ForgeGlance"
+!define MUI_WELCOMEPAGE_TEXT "ForgeGlance zeigt deine Contributions aus Gitea oder Forgejo als Heatmap direkt auf dem Desktop – auch offline mit dem zuletzt geladenen Stand.$\r$\n$\r$\nDie Installation erfolgt nur für dein Benutzerkonto und braucht keine Administratorrechte, sobald die .NET Desktop Runtime 10 vorhanden ist. Updates holt sich ForgeGlance später selbst.$\r$\n$\r$\nKlicke auf „Weiter“, um fortzufahren."
 !define MUI_COMPONENTSPAGE_TEXT_TOP "Wähle aus, was installiert werden soll."
-!define MUI_DIRECTORYPAGE_TEXT_TOP "WidgetTea wird in folgendes Verzeichnis installiert. Du kannst auch ein anderes wählen."
-!define MUI_FINISHPAGE_TITLE "WidgetTea ist bereit"
-!define MUI_FINISHPAGE_TEXT "WidgetTea wurde installiert.$\r$\n$\r$\nBeim ersten Start öffnen sich die Einstellungen: Gitea-Adresse, Benutzername und Access-Token eintragen – fertig."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "ForgeGlance wird in folgendes Verzeichnis installiert. Du kannst auch ein anderes wählen."
+!define MUI_FINISHPAGE_TITLE "ForgeGlance ist bereit"
+!define MUI_FINISHPAGE_TEXT "ForgeGlance wurde installiert.$\r$\n$\r$\nBeim ersten Start öffnen sich die Einstellungen: Server-Adresse, Benutzername und Access-Token eintragen – fertig."
 
 !insertmacro MUI_PAGE_WELCOME
-!define MUI_LICENSEPAGE_TEXT_TOP "WidgetTea ist freie Software unter der MIT-Lizenz."
+!define MUI_LICENSEPAGE_TEXT_TOP "ForgeGlance ist freie Software unter der MIT-Lizenz."
 !insertmacro MUI_PAGE_LICENSE "..\LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
@@ -166,8 +170,8 @@ Var Meldung            ; Text eines Abbruchs, für ShowRefusal und LogSilent
 
 ; ---------- Hilfsfunktionen ----------
 
-; Läuft WidgetTea? $R7 = 1, wenn ja.
-; Gefragt wird nicht nach dem Programmnamen: Den trägt auch das WidgetTea eines anderen angemeldeten Benutzers
+; Läuft ForgeGlance? $R7 = 1, wenn ja.
+; Gefragt wird nicht nach dem Programmnamen: Den trägt auch das ForgeGlance eines anderen angemeldeten Benutzers
 ; und jedes fremde Programm, das zufällig so heißt.
 ;   1. Der Mutex, mit dem die App eine zweite Instanz verhindert (App.xaml.cs). Er gilt je Sitzung.
 ;   2. Die EXE im Installationsordner: Solange ein Programm läuft, lässt sich seine Datei nicht zum Schreiben
@@ -196,7 +200,7 @@ FunctionEnd
 !insertmacro APP_RUNNING_FUNC ""
 !insertmacro APP_RUNNING_FUNC "un."
 
-; Sorgt dafür, dass WidgetTea nicht mehr läuft (Dateien wären sonst gesperrt).
+; Sorgt dafür, dass ForgeGlance nicht mehr läuft (Dateien wären sonst gesperrt).
 ; Beim Update (/RESTART) beendet sich die App gerade selbst → bis zu 15 s still warten.
 ; Sonst wird das laufende Widget nach Rückfrage beendet, und zwar nur Prozesse des angemeldeten Benutzers.
 ; Gelingt das nach ${CLOSE_APP_TRIES} Versuchen nicht, gibt das Setup auf, statt endlos zu wiederholen.
@@ -222,13 +226,13 @@ Function ${un}CloseRunningApp
       ${EndIf}
       ${If} $R9 == 0
         MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
-          "WidgetTea läuft gerade und wird für die ${WOFUER} beendet." \
+          "ForgeGlance läuft gerade und wird für die ${WOFUER} beendet." \
           /SD IDOK IDOK kill
         Abort
       ${EndIf}
       ${If} $R9 >= ${CLOSE_APP_TRIES}
         MessageBox MB_RETRYCANCEL|MB_ICONSTOP \
-          "WidgetTea ließ sich nicht beenden.$\r$\n$\r$\nBitte über das Tray-Symbol beenden und dann „Wiederholen“ wählen." \
+          "ForgeGlance ließ sich nicht beenden.$\r$\n$\r$\nBitte über das Tray-Symbol beenden und dann „Wiederholen“ wählen." \
           /SD IDCANCEL IDRETRY again
         Abort
         again:
@@ -278,7 +282,7 @@ Function PauseAutoUpdate
     ; Noch nie gespeichert: Die App nähme den Vorgabewert, und der ist „an“.
     ; Eine Minimaldatei genügt, alle anderen Einstellungen bleiben Vorgabe.
     StrCpy $R3 0
-    CreateDirectory "$LOCALAPPDATA\${APPNAME}"
+    CreateDirectory "$LOCALAPPDATA\${KENNUNG}"
     ClearErrors
     FileOpen $R4 "${SETTINGSFILE}" w
     ${IfNot} ${Errors}
@@ -357,7 +361,7 @@ FunctionEnd
 ; Entfernt, was Version 1.0.0 installiert hat, samt der .NET-Laufzeit, die sie selbst mitbrachte. Die muss weg:
 ; Solange hostfxr.dll und coreclr.dll neben der EXE liegen, nimmt der Starter sie statt der installierten Laufzeit.
 ; 1.0.0 war die einzige Fassung mit eigener Laufzeit, ihre Dateien stehen fest (Bundled-1.0.0.nsh). Entfernt
-; werden genau sie und nichts sonst: Wer WidgetTea in einen Ordner mit eigenen Dateien installiert hat, behält
+; werden genau sie und nichts sonst: Wer ForgeGlance in einen Ordner mit eigenen Dateien installiert hat, behält
 ; sie, auch eigene DLLs.
 Function RemoveBundledRuntime
   !include "Bundled-1.0.0.nsh"
@@ -498,13 +502,13 @@ Function .onInit
   SetOutPath "$SYSDIR"
 
   ${IfNot} ${AtLeastWin10}
-    StrCpy $Meldung "WidgetTea benötigt Windows 10 oder neuer."
+    StrCpy $Meldung "ForgeGlance benötigt Windows 10 oder neuer."
     Call ShowRefusal
     Abort
   ${EndIf}
   ${IfNot} ${IsNativeAMD64}
   ${AndIfNot} ${IsNativeARM64}
-    StrCpy $Meldung "WidgetTea benötigt ein 64-Bit-Windows."
+    StrCpy $Meldung "ForgeGlance benötigt ein 64-Bit-Windows."
     Call ShowRefusal
     Abort
   ${EndIf}
@@ -560,8 +564,8 @@ Function .onInstFailed
 FunctionEnd
 
 ; ---------- Rechte des Installationsordners (Issue 34) ----------
-; Unter dem Benutzerprofil (Vorgabe: %LOCALAPPDATA%\Programs\WidgetTea) kann nur der Benutzer selbst schreiben.
-; Ein frei gewählter Ordner wie C:\WidgetTea erbt dagegen die Rechte seines Elternordners; dort dürfen oft alle
+; Unter dem Benutzerprofil (Vorgabe: %LOCALAPPDATA%\Programs\ForgeGlance) kann nur der Benutzer selbst schreiben.
+; Ein frei gewählter Ordner wie C:\ForgeGlance erbt dagegen die Rechte seines Elternordners; dort dürfen oft alle
 ; angemeldeten Benutzer Dateien anlegen. Ein anderer Benutzer könnte dann WidgetTea.exe oder eine DLL austauschen,
 ; und der Autostart führte sie mit den Rechten des Opfers aus.
 
@@ -1104,7 +1108,7 @@ FunctionEnd
 
 ; ---------- Installation ----------
 
-Section "WidgetTea (erforderlich)" SecMain
+Section "ForgeGlance (erforderlich)" SecMain
   SectionIn RO
   SetShellVarContext current
   Call CloseRunningApp
@@ -1123,7 +1127,8 @@ Section "WidgetTea (erforderlich)" SecMain
   File "/oname=${MANIFESTNAME}" "${MANIFESTFILE}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
-  CreateShortcut "$SMPROGRAMS\WidgetTea.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\${EXENAME}" 0 SW_SHOWNORMAL "" "Gitea-Contributions auf dem Desktop"
+  Delete "$SMPROGRAMS\WidgetTea.lnk"        ; Startmenü-Eintrag unter dem alten Namen (bis 1.1.5)
+  CreateShortcut "$SMPROGRAMS\ForgeGlance.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\${EXENAME}" 0 SW_SHOWNORMAL "" "Contributions aus Gitea und Forgejo auf dem Desktop"
 
   ; Eintrag unter "Apps & Features"
   WriteRegStr   HKCU "${UNINSTKEY}" "DisplayName" "${DISPLAYNAME}"
@@ -1150,17 +1155,17 @@ SectionEnd
 Section "Mit Windows starten" SecAutostart
   ; Beim Update die Entscheidung des Nutzers (Einstellungsfenster) nicht überschreiben.
   ${If} $Restart != 1
-    WriteRegStr HKCU "${RUNKEY}" "${APPNAME}" '"$INSTDIR\${EXENAME}"'
+    WriteRegStr HKCU "${RUNKEY}" "${KENNUNG}" '"$INSTDIR\${EXENAME}"'
   ${EndIf}
 SectionEnd
 
-; Ist WidgetTea schon installiert und der Autostart aus (im Einstellungsfenster abgeschaltet), bleibt er auch bei
+; Ist ForgeGlance schon installiert und der Autostart aus (im Einstellungsfenster abgeschaltet), bleibt er auch bei
 ; einem Update von Hand aus: „Mit Windows starten“ ist dann nicht vorausgewählt (Issue 43, B9). Beim Selbst-Update
 ; schreibt die Sektion ohnehin nichts.
 Function KeepAutostartChoice
   ${If} ${FileExists} "$INSTDIR\${EXENAME}"
     ClearErrors
-    ReadRegStr $R1 HKCU "${RUNKEY}" "${APPNAME}"
+    ReadRegStr $R1 HKCU "${RUNKEY}" "${KENNUNG}"
     ${If} ${Errors}
       SectionSetFlags ${SecAutostart} 0
     ${EndIf}
@@ -1174,15 +1179,15 @@ FunctionEnd
 
 ; ---------- Deinstallation ----------
 
-Section "un.WidgetTea" SecUnMain
+Section "un.ForgeGlance" SecUnMain
   SectionIn RO
   SetShellVarContext current
   Call un.CloseRunningApp
 
-  Delete "$SMPROGRAMS\WidgetTea.lnk"
+  Delete "$SMPROGRAMS\ForgeGlance.lnk"
 
   ; Nur entfernen, was das Setup installiert hat. Der Ordner ist frei wählbar; was dort sonst noch liegt,
-  ; gehört nicht WidgetTea und bleibt. Der Ordner selbst verschwindet nur, wenn er danach leer ist.
+  ; gehört nicht ForgeGlance und bleibt. Der Ordner selbst verschwindet nur, wenn er danach leer ist.
   !include "${PAYLOADLIST}"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\${MANIFESTNAME}"
@@ -1193,14 +1198,14 @@ Section "un.WidgetTea" SecUnMain
   DeleteRegKey HKCU "${SETTINGSKEY}"
   DeleteRegKey /ifempty HKCU "${VENDORKEY}"
   DeleteRegKey HKCU "${OLDSETTINGSKEY}"     ; falls von einer Fassung bis 1.1.2 noch da
-  DeleteRegValue HKCU "${RUNKEY}" "${APPNAME}"
+  DeleteRegValue HKCU "${RUNKEY}" "${KENNUNG}"
   ; Hat jemand den Autostart im Task-Manager abgeschaltet, merkt sich Windows das hier.
-  DeleteRegValue HKCU "${STARTUPAPPROVEDKEY}" "${APPNAME}"
+  DeleteRegValue HKCU "${STARTUPAPPROVEDKEY}" "${KENNUNG}"
 SectionEnd
 
 Section /o "un.Benutzerdaten entfernen" SecUnData
   ; Einstellungen, verschlüsseltes Token, Cache
-  RMDir /r "$LOCALAPPDATA\WidgetTea"
+  RMDir /r "$LOCALAPPDATA\${KENNUNG}"
 SectionEnd
 
 !insertmacro MUI_UNFUNCTION_DESCRIPTION_BEGIN

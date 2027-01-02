@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Windows;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public partial class App : Application
 {
@@ -12,6 +12,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Der alte Name bleibt: Daran erkennen sich alte und neue Fassung, und das Setup fragt danach (APPMUTEX).
         _singleInstance = new Mutex(true, @"Local\WidgetTea.SingleInstance", out bool isFirst);
         if (!isFirst)
         {

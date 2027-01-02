@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Windows-Manifest der App (Issue 43, C11): ohne Adminrechte, Windows 10/11, DPI je Bildschirm. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="WidgetTea.app"/>
+  <assemblyIdentity version="1.0.0.0" name="ForgeGlance.app"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">

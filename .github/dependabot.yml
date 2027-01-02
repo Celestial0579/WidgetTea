@@ -13,7 +13,7 @@ updates:
   - package-ecosystem: nuget
     directories:
       - /
-      - /tests/WidgetTea.Tests
+      - /tests/ForgeGlance.Tests
     schedule:
       interval: weekly
     groups:

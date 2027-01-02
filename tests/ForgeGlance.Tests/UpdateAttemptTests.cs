@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Xunit;
 
-namespace WidgetTea.Tests;
+namespace ForgeGlance.Tests;
 
 /// <summary>
 /// Die Bremse gegen ein Selbst-Update, das immer wieder scheitert: Ohne sie lüde die alte Version dasselbe Update

@@ -1,7 +1,7 @@
-<Window x:Class="WidgetTea.SettingsWindow"
+<Window x:Class="ForgeGlance.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WidgetTea – Einstellungen" Width="460" SizeToContent="Height"
+        Title="ForgeGlance – Einstellungen" Width="460" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13" Background="#1F2023" Foreground="#D4D4D4"
         UseLayoutRounding="True">
@@ -44,9 +44,9 @@
     </Window.Resources>
 
     <StackPanel Margin="20,10,20,18">
-        <TextBlock Style="{StaticResource Label}" Text="Gitea-Adresse"/>
+        <TextBlock Style="{StaticResource Label}" Text="Server-Adresse (Gitea oder Forgejo)"/>
         <TextBox x:Name="BaseUrlBox" TextChanged="OnBaseUrlChanged"/>
-        <TextBlock Style="{StaticResource Hint}" Text="z. B. https://gitea.firma.local"/>
+        <TextBlock Style="{StaticResource Hint}" Text="z. B. https://git.firma.local"/>
         <TextBlock x:Name="HttpWarning" Style="{StaticResource Hint}" Foreground="#D29922" Visibility="Collapsed"
                    Text="Achtung: Über http:// wird das Access-Token unverschlüsselt übertragen."/>
 
@@ -57,7 +57,7 @@
         <PasswordBox x:Name="TokenBox"/>
         <TextBlock x:Name="TokenHint" Style="{StaticResource Hint}"/>
         <TextBlock Style="{StaticResource Hint}">
-            <Hyperlink x:Name="TokenLink" Foreground="#7DA2DC" Click="OnTokenLinkClick">Token in Gitea erstellen</Hyperlink>
+            <Hyperlink x:Name="TokenLink" Foreground="#7DA2DC" Click="OnTokenLinkClick">Token auf dem Server erstellen</Hyperlink>
             <Run Text=" – Berechtigung „user: Lesen“ genügt."/>
         </TextBlock>
 

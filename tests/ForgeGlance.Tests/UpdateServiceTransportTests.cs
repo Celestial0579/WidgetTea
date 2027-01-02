@@ -10,7 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
-namespace WidgetTea.Tests;
+namespace ForgeGlance.Tests;
 
 /// <summary>
 /// Abfrage und Download des Updaters über einen nachgestellten Transport: was als Update gilt, dass ohne passende
@@ -54,7 +54,7 @@ public sealed class UpdateServiceTransportTests : IDisposable
 
     private static string Sha256(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
-    private static UpdateInfo Offer(string setupName = "WidgetTea-9.9.9-setup.exe", string? checksumUrl = "https://example.invalid/setup.exe.sha256") =>
+    private static UpdateInfo Offer(string setupName = "ForgeGlance-9.9.9-setup.exe", string? checksumUrl = "https://example.invalid/setup.exe.sha256") =>
         new(new Version(9, 9, 9), "https://example.invalid/release", "https://example.invalid/setup.exe", setupName, checksumUrl);
 
     /// <summary>Ein Dienst, dessen „Server“ das Setup liefert und als Prüfsumme die angegebene Zeile.</summary>
@@ -69,8 +69,8 @@ public sealed class UpdateServiceTransportTests : IDisposable
     // ---- Abfrage
 
     private static string Release(string tag, bool draft = false, bool prerelease = false, string assets = """
-        {"name": "WidgetTea-1.2.0-setup.exe", "browser_download_url": "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe"},
-        {"name": "WidgetTea-1.2.0-setup.exe.sha256", "browser_download_url": "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe.sha256"}
+        {"name": "ForgeGlance-1.2.0-setup.exe", "browser_download_url": "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe"},
+        {"name": "ForgeGlance-1.2.0-setup.exe.sha256", "browser_download_url": "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe.sha256"}
         """) => $$"""
         {"tag_name": "{{tag}}", "html_url": "https://example.invalid/release", "draft": {{(draft ? "true" : "false")}},
          "prerelease": {{(prerelease ? "true" : "false")}}, "assets": [ {{assets}} ]}
@@ -85,9 +85,9 @@ public sealed class UpdateServiceTransportTests : IDisposable
 
         Assert.NotNull(info);
         Assert.Equal(new Version(1, 2, 0), info.Version);
-        Assert.Equal("WidgetTea-1.2.0-setup.exe", info.SetupName);
-        Assert.Equal("https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe", info.SetupUrl);
-        Assert.Equal("https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe.sha256", info.ChecksumUrl);
+        Assert.Equal("ForgeGlance-1.2.0-setup.exe", info.SetupName);
+        Assert.Equal("https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe", info.SetupUrl);
+        Assert.Equal("https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe.sha256", info.ChecksumUrl);
         Assert.Equal(["https://api.github.com/repos/Celestial0579/WidgetTea/releases/latest"], handler.Requested);
     }
 
@@ -105,6 +105,28 @@ public sealed class UpdateServiceTransportTests : IDisposable
         Assert.Null(await new UpdateService(null, handler).CheckAsync(Repository, Running, Ct));
     }
 
+    /// <summary>
+    /// Die Umbenennung des Repositorys auf GitHub: Vorher gibt es den neuen Namen nicht (404). Nachher antwortet er, und
+    /// auch unter dem alten Namen nennt GitHub die Downloads mit dem neuen.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Updates_kommen_vor_und_nach_der_Umbenennung_des_Repos_an(bool renamed)
+    {
+        const string newRepository = "https://github.com/Celestial0579/ForgeGlance";
+        var body = renamed ? Release("v1.2.0").Replace(Repository, newRepository) : Release("v1.2.0");
+        var handler = new StubHandler(request => !renamed && request.RequestUri!.AbsoluteUri.Contains("/ForgeGlance/")
+            ? new HttpResponseMessage(HttpStatusCode.NotFound)
+            : Json(body));
+
+        var info = await new UpdateService(null, handler).CheckAsync(newRepository, Repository, Running, Ct);
+
+        Assert.NotNull(info);
+        Assert.Equal($"{(renamed ? newRepository : Repository)}/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe", info.SetupUrl);
+        Assert.Equal(info.SetupUrl + ".sha256", info.ChecksumUrl);
+    }
+
     [Fact]
     public async Task Ohne_Release_gibt_es_kein_Angebot()
     {
@@ -116,7 +138,7 @@ public sealed class UpdateServiceTransportTests : IDisposable
     [Fact]
     public async Task Fehlt_die_Pruefsumme_im_Release_wird_nichts_geladen()
     {
-        var onlySetup = """{"name": "WidgetTea-1.2.0-setup.exe", "browser_download_url": "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe"}""";
+        var onlySetup = """{"name": "ForgeGlance-1.2.0-setup.exe", "browser_download_url": "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe"}""";
         var handler = new StubHandler(_ => Json(Release("v1.2.0", assets: onlySetup)));
         var service = new UpdateService(null, handler) { DownloadRoot = _root };
 
@@ -134,12 +156,12 @@ public sealed class UpdateServiceTransportTests : IDisposable
     [Fact]
     public async Task Setup_mit_passender_Pruefsumme_liegt_danach_in_einem_eigenen_Ordner()
     {
-        var service = Downloading(Sha256(Setup) + "  WidgetTea-9.9.9-setup.exe", out _);
+        var service = Downloading(Sha256(Setup) + "  ForgeGlance-9.9.9-setup.exe", out _);
 
         var path = await service.DownloadAsync(Offer(), Ct);
 
         Assert.Equal(Setup, File.ReadAllBytes(path));
-        Assert.Equal("WidgetTea-9.9.9-setup.exe", Path.GetFileName(path));
+        Assert.Equal("ForgeGlance-9.9.9-setup.exe", Path.GetFileName(path));
         var folder = Path.GetDirectoryName(path)!;
         Assert.Equal(Path.GetFullPath(_root), Path.GetFullPath(Path.GetDirectoryName(folder)!));
         Assert.Matches("^[0-9a-f]{32}$", Path.GetFileName(folder));
@@ -208,7 +230,7 @@ public sealed class UpdateServiceTransportTests : IDisposable
     }
 
     [Theory]
-    [InlineData("https://github.com/Celestial0579/WidgetTea", "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe")]
+    [InlineData("https://github.com/Celestial0579/WidgetTea", "https://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe")]
     [InlineData("https://github.com/celestial0579/widgettea/", "https://GitHub.com/Celestial0579/WidgetTea/releases/download/v1.2.0/x.exe")]
     [InlineData("https://gitea.example.com/sub/owner/repo", "https://gitea.example.com/sub/owner/repo/releases/download/v1/x.exe")]
     [InlineData("http://127.0.0.1:8080/owner/repo", "http://127.0.0.1:8080/owner/repo/releases/download/v1/x.exe")]   // Gitea nur über http
@@ -221,8 +243,8 @@ public sealed class UpdateServiceTransportTests : IDisposable
     public async Task Ein_Release_mit_Dateien_von_anderswo_bietet_nichts_zum_Laden_an()
     {
         var foreign = """
-            {"name": "WidgetTea-1.2.0-setup.exe", "browser_download_url": "https://example.invalid/dl/setup.exe"},
-            {"name": "WidgetTea-1.2.0-setup.exe.sha256", "browser_download_url": "http://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/WidgetTea-1.2.0-setup.exe.sha256"}
+            {"name": "ForgeGlance-1.2.0-setup.exe", "browser_download_url": "https://example.invalid/dl/setup.exe"},
+            {"name": "ForgeGlance-1.2.0-setup.exe.sha256", "browser_download_url": "http://github.com/Celestial0579/WidgetTea/releases/download/v1.2.0/ForgeGlance-1.2.0-setup.exe.sha256"}
             """;
         var handler = new StubHandler(_ => Json(Release("v1.2.0", assets: foreign)));
         var service = new UpdateService(null, handler) { DownloadRoot = _root };

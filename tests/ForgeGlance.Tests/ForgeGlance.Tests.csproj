@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
-    <RootNamespace>WidgetTea.Tests</RootNamespace>
+    <RootNamespace>ForgeGlance.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\WidgetTea.csproj" />
+    <ProjectReference Include="..\..\ForgeGlance.csproj" />
   </ItemGroup>
 
 </Project>

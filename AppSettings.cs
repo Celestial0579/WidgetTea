@@ -3,10 +3,11 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 public static class AppPaths
 {
+    // Der Ordner heißt weiter wie vor der Umbenennung: Dort liegen Einstellungen und Token bestehender Installationen.
     public static readonly string Root = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WidgetTea");
 
@@ -25,7 +26,7 @@ public sealed class AppSettings
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    /// <summary>z.B. https://gitea.firma.local (ohne /api/v1)</summary>
+    /// <summary>z.B. https://git.firma.local (ohne /api/v1)</summary>
     public string BaseUrl { get; set; } = "";
     public string Username { get; set; } = "";
     public int RefreshMinutes { get; set; } = 15;
@@ -47,7 +48,7 @@ public sealed class AppSettings
     public bool IsComplete => !string.IsNullOrWhiteSpace(Username) && IsHttpUrl(BaseUrl);
 
     /// <summary>
-    /// Bringt eine eingegebene Gitea-Adresse in Form: ohne Leerraum, ohne Schrägstrich am Ende und ohne /api/v1;
+    /// Bringt eine eingegebene Server-Adresse in Form: ohne Leerraum, ohne Schrägstrich am Ende und ohne /api/v1;
     /// fehlt das Schema, wird https:// ergänzt. Falsch, wenn danach keine http- oder https-Adresse dasteht.
     /// </summary>
     public static bool TryNormalizeBaseUrl(string? input, out string url)

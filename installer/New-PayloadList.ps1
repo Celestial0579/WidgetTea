@@ -4,7 +4,7 @@
   Deinstallation genau diese Dateien wieder entfernt.
 
 .DESCRIPTION
-  WidgetTea.nsi ruft dieses Skript beim Uebersetzen selbst auf (!system) und bindet das Ergebnis im
+  ForgeGlance.nsi ruft dieses Skript beim Uebersetzen selbst auf (!system) und bindet das Ergebnis im
   Abschnitt der Deinstallation ein. Von Hand ist kein Aufruf noetig.
 
   Die Liste entsteht aus dem Ordner, den auch "File /r" einpackt. Kommt im Programm eine Datei dazu,
@@ -14,7 +14,7 @@
   ohne BOM nicht als UTF-8.
 
 .PARAMETER Source
-  Der Ordner mit den Programmdateien (SRCDIR von WidgetTea.nsi, Ausgabe von dotnet publish).
+  Der Ordner mit den Programmdateien (SRCDIR von ForgeGlance.nsi, Ausgabe von dotnet publish).
 
 .PARAMETER Out
   Die zu schreibende Datei mit den NSIS-Befehlen.

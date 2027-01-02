@@ -5,10 +5,10 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 /// <summary>
-/// Sucht kurz nach dem Start und danach alle 6 Stunden nach Updates – nur wenn das Gitea erreichbar ist,
+/// Sucht kurz nach dem Start und danach alle 6 Stunden nach Updates – nur wenn der Update-Server erreichbar ist,
 /// sonst still beim nächsten Mal. Installiert automatisch, wenn in den Einstellungen aktiviert.
 /// </summary>
 public sealed class UpdateController
@@ -77,7 +77,7 @@ public sealed class UpdateController
             if (info == null)
             {
                 if (manual)
-                    Message?.Invoke($"WidgetTea {UpdateService.CurrentVersion.ToString(3)} ist aktuell.");
+                    Message?.Invoke($"ForgeGlance {UpdateService.CurrentVersion.ToString(3)} ist aktuell.");
                 return;
             }
 

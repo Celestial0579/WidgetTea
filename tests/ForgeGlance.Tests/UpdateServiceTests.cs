@@ -1,7 +1,7 @@
 using System;
 using Xunit;
 
-namespace WidgetTea.Tests;
+namespace ForgeGlance.Tests;
 
 /// <summary>
 /// Die beiden reinen Funktionen des Updaters: Welche Tags gelten als Version, und welche Adresse wird

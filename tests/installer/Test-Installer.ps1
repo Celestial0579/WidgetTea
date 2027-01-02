@@ -1,14 +1,14 @@
 ﻿<#
 .SYNOPSIS
-  Prüft das Setup still und ohne Zuschauer: Neuinstallation, Update von 1.0.0, Abbruch ohne passende
-  .NET-Laufzeit und das abgelehnte Selbst-Update.
+  Prüft das Setup still und ohne Zuschauer: Neuinstallation, Update von 1.0.0 und 1.1.5, Abbruch ohne
+  passende .NET-Laufzeit und das abgelehnte Selbst-Update.
 
 .DESCRIPTION
   Gedacht für die CI (windows-latest). Voraussetzung ist ein Lauf von build\release.ps1 ohne -Publish:
   Das Skript nimmt artifacts\<Version>\publish und das fertige Setup von dort.
 
-  ACHTUNG: Das Skript installiert und deinstalliert WidgetTea für den angemeldeten Benutzer und schreibt
-  dessen %LOCALAPPDATA%\WidgetTea\settings.json. Auf einem Rechner, auf dem WidgetTea benutzt wird, zerstört
+  ACHTUNG: Das Skript installiert und deinstalliert ForgeGlance für den angemeldeten Benutzer und schreibt
+  dessen %LOCALAPPDATA%\WidgetTea\settings.json. Auf einem Rechner, auf dem ForgeGlance benutzt wird, zerstört
   es Einstellungen. Außerhalb der CI läuft es deshalb nur mit -Force.
 
   Was geprüft wird:
@@ -27,7 +27,7 @@
    10  Fremde Programme neben dem Setup, die wie Hilfsprogramme von Windows heißen (cmd.exe, taskkill.exe, …),
        werden nicht ausgeführt. Als Gegenprobe startet das veröffentlichte 1.0.0 sie noch.
    11  Das Setup erkennt die laufende App an ihr selbst und nicht am Programmnamen: Ein fremdes Programm, das nur
-       so heißt, läuft weiter; ein WidgetTea aus einem anderen Ordner wird beendet; lässt sich die App nicht
+       so heißt, läuft weiter; ein ForgeGlance aus einem anderen Ordner wird beendet; lässt sich die App nicht
        beenden, gibt das Setup auf; die Deinstallation beendet die laufende App.
    12  Dateien, die in einer neuen Fassung wegfallen, verschwinden beim Update; fremde Dateien bleiben, und eine
        Dateiliste, die aus dem Installationsordner hinausweist, wird nicht befolgt.
@@ -43,6 +43,8 @@
        fällt weg, und der Ordner samt Inhalt gehört danach dem Benutzer. Im Profil bleibt alles wie bisher.
    16  Installation, Start und Deinstallation in einem Ordner mit Leerzeichen, Umlauten und langem Namen; ein
        abgeschalteter Autostart bleibt aus, wenn man das Setup von Hand noch einmal ausführt.
+   17  Update von 1.1.5, der letzten Fassung unter dem Namen WidgetTea: gleicher Ordner, Einstellungen und Autostart
+       unverändert, im Startmenü und unter „Apps“ steht nur noch ForgeGlance.
 
   Für 3, 4, 6 und 8 wird das Setup ein zweites Mal gebaut, mit einer Mindestversion der Laufzeit, die es nicht
   gibt (/DDOTNET_MINPATCH=999), und mit kurzem Zeitablauf der Nachfrage. So lässt sich „Laufzeit fehlt“ auf
@@ -66,15 +68,15 @@ $ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version Latest
 
 if ($env:CI -ne 'true' -and -not $Force) {
-    throw 'Dieses Skript verändert die WidgetTea-Installation des angemeldeten Benutzers. Außerhalb der CI nur mit -Force.'
+    throw 'Dieses Skript verändert die ForgeGlance-Installation des angemeldeten Benutzers. Außerhalb der CI nur mit -Force.'
 }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-[xml]$proj = Get-Content (Join-Path $root 'WidgetTea.csproj')
+[xml]$proj = Get-Content (Join-Path $root 'ForgeGlance.csproj')
 $version = $proj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 $out = Join-Path $root "artifacts\$version"
 $publishDir = Join-Path $out 'publish'
-$setup = Join-Path $out "WidgetTea-$version-setup.exe"
+$setup = Join-Path $out "ForgeGlance-$version-setup.exe"
 $logs = Join-Path $root 'artifacts\test-logs'
 # In der CI liegt der Arbeitsordner außerhalb jedes Profils, damit die Stufen den Weg außerhalb des Profils nehmen. Dort
 # prüft das Setup auch jeden Ordner darüber (GHSA-39vg-vcch-v4vj). Er liegt deshalb direkt unter der Laufwerkswurzel und
@@ -94,7 +96,7 @@ $askTimeout = 10   # Sekunden, die die Nachfrage der Testfassung auf eine Antwor
 $oldSetupUrl = "https://github.com/Celestial0579/WidgetTea/releases/download/v$oldVersion/WidgetTea-$oldVersion-setup.exe"
 
 if (-not (Test-Path $setup)) { throw "Setup fehlt: $setup – erst build\release.ps1 laufen lassen." }
-if (((Test-Path $regKey) -or (Test-Path $oldRegKey)) -and -not $Force) { throw "WidgetTea ist auf diesem Rechner schon installiert ($regKey oder $oldRegKey). Abbruch." }
+if (((Test-Path $regKey) -or (Test-Path $oldRegKey)) -and -not $Force) { throw "ForgeGlance ist auf diesem Rechner schon installiert ($regKey oder $oldRegKey). Abbruch." }
 
 # Ein Ordner mit festen Rechten: Vollzugriff nur für den Benutzer, SYSTEM und die Administratoren, nichts geerbt.
 # So hängt nicht von den Vorgaben des Systems ab, ob das Setup einen Ordner darüber annimmt.
@@ -379,9 +381,9 @@ Check ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -eq $expected) 
 $makensis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") |
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $makensis) { throw 'NSIS nicht gefunden' }
-$setupNoRuntime = Join-Path $work 'WidgetTea-ohne-passende-Laufzeit-setup.exe'
+$setupNoRuntime = Join-Path $work 'ForgeGlance-ohne-passende-Laufzeit-setup.exe'
 & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$publishDir" "/DOUTFILE=$setupNoRuntime" `
-    '/DDOTNET_MINPATCH=999' "/DDOTNET_ASK_TIMEOUT=$askTimeout" (Join-Path $root 'installer\WidgetTea.nsi')
+    '/DDOTNET_MINPATCH=999' "/DDOTNET_ASK_TIMEOUT=$askTimeout" (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (Testfassung) fehlgeschlagen' }
 Ok 'Testfassung des Setups gebaut (verlangt eine Laufzeit, die es nicht gibt)'
 
@@ -447,7 +449,7 @@ Check ($diff.Count -eq 0) "und genau die $($oldDirs.Count) Unterordner (Abweichu
 
 # Fremde Dateien: Wer in einen Ordner mit eigenen Dingen installiert hat, darf sie beim Update nicht verlieren.
 # Auch keine eigenen DLLs, weder im Hauptordner noch in einem Ordner, der so heißt wie ein Sprachordner der Laufzeit.
-Set-Content -LiteralPath (Join-Path $dir 'meine-notizen.txt') -Value 'gehört nicht zu WidgetTea' -Encoding utf8
+Set-Content -LiteralPath (Join-Path $dir 'meine-notizen.txt') -Value 'gehört nicht zu ForgeGlance' -Encoding utf8
 Set-Content -LiteralPath (Join-Path $dir 'eigene-bibliothek.dll') -Value 'auch eine DLL kann fremd sein' -Encoding utf8
 Set-Content -LiteralPath (Join-Path $dir 'de\fremd.resources.dll') -Value 'und eine im Sprachordner' -Encoding utf8
 New-Item -ItemType Directory -Force (Join-Path $dir 'eigener-ordner') | Out-Null
@@ -506,6 +508,7 @@ if ($relaunched) { Ok 'Die alte Version wurde wieder gestartet' } else { Note 'W
 
 Step "5 Update $oldVersion → $version wie vom Updater (/S /RESTART)"
 $foreignBefore = Get-Snapshot (Join-Path $dir 'eigener-ordner')
+$autostartBefore = (Get-ItemProperty -Path $runKey -Name 'WidgetTea' -ErrorAction SilentlyContinue).WidgetTea
 $r = Invoke-Setup $setup @('/S', '/RESTART')
 $relaunched = $false
 $deadline = (Get-Date).AddSeconds(20)
@@ -536,6 +539,16 @@ Check ((Get-Item (Join-Path $dir 'WidgetTea.exe')).VersionInfo.ProductVersion -l
 # Der Updater ruft ohne /D= auf: Das Setup fand den Ordner unter dem alten Schlüssel und zieht den Eintrag um.
 Check ((Get-ItemProperty $regKey -ErrorAction SilentlyContinue).InstallDir -eq $dir) 'Der Installationsort steht jetzt unter dem Herstellerschlüssel'
 Check (-not (Test-Path $oldRegKey)) 'Der alte Schlüssel ohne Hersteller ist weg'
+# Der neue Name: ein Eintrag im Startmenü und unter „Apps“, keine zweite Installation daneben, der Autostart bleibt.
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+Check ((Test-Path (Join-Path $startMenu 'ForgeGlance.lnk')) -and -not (Test-Path (Join-Path $startMenu 'WidgetTea.lnk'))) 'Im Startmenü steht nur noch ForgeGlance'
+$uninstallKeys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+Check ((Get-ItemProperty "$uninstallKeys\WidgetTea").DisplayName -like 'ForgeGlance*') 'Der vorhandene Eintrag unter „Apps“ trägt den neuen Namen'
+Check (-not (Test-Path "$uninstallKeys\ForgeGlance")) 'Ein zweiter Eintrag unter „Apps“ ist nicht entstanden'
+$autostartAfter = (Get-ItemProperty -Path $runKey -Name 'WidgetTea' -ErrorAction SilentlyContinue).WidgetTea
+Check ([bool]$autostartAfter -eq [bool]$autostartBefore) "Der Autostart ist wie vorher (vorher: '$autostartBefore', nachher: '$autostartAfter')"
+if ($autostartAfter) { Check (Test-Path -LiteralPath $autostartAfter.Trim('"')) 'Der Autostart zeigt auf eine vorhandene EXE' }
+Check (-not (Get-ItemProperty -Path $runKey -Name 'ForgeGlance' -ErrorAction SilentlyContinue)) 'Ein zweiter Autostart ist nicht entstanden'
 Check ((Read-Settings) -ceq $settingsOriginal) 'Die Einstellungen sind wieder genau wie vorher, automatische Updates an'
 Check (-not (Test-Marker)) 'Der Merker ist gelöscht'
 if ($relaunched) { Ok 'Das Setup hat die neue Version gestartet' } else { Note 'Start durch das Setup hier nicht beobachtet (explorer.exe startet in dieser Sitzung nichts?)' }
@@ -612,7 +625,7 @@ Check (-not (Compare-Object -ReferenceObject $foreign -DifferenceObject $left)) 
 Check (Test-SameSnapshot $foreignBefore (Get-Snapshot (Join-Path $dir 'eigener-ordner'))) 'Der fremde Unterordner ist unverändert'
 Check (-not (Test-Path $regKey)) 'Die Registry-Einträge sind weg'
 Check (-not (Get-ItemProperty -Path $runKey -Name 'WidgetTea' -ErrorAction SilentlyContinue)) 'Der Autostart ist weg'
-Check (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\WidgetTea.lnk'))) 'Die Verknüpfung im Startmenü ist weg'
+Check (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\ForgeGlance.lnk'))) 'Die Verknüpfung im Startmenü ist weg'
 Check (Test-Path -LiteralPath $settingsFile) 'Die Einstellungen des Nutzers bleiben liegen (Benutzerdaten nicht abgewählt)'
 
 # ---------------------------------------------------------------- 10 Fremde Programme neben dem Setup
@@ -773,7 +786,7 @@ if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\w
 
 Step '11 Das Setup erkennt die laufende App an ihr selbst, nicht am Programmnamen'
 # Zwei Stellvertreter: Der Schläfer aus Stufe 10 heißt nur WidgetTea.exe. Der Halter hält zusätzlich den Mutex,
-# mit dem die App eine zweite Instanz verhindert, und gilt dem Setup deshalb als laufendes WidgetTea.
+# mit dem die App eine zweite Instanz verhindert, und gilt dem Setup deshalb als laufendes ForgeGlance.
 $holderExe = Join-Path $work 'halter.exe'
 Set-Content -LiteralPath (Join-Path $work 'halter.cs') -Encoding ascii -Value @'
 public static class Halter
@@ -792,9 +805,9 @@ public static class Halter
 if ($LASTEXITCODE) { throw 'Der Halter ließ sich nicht übersetzen' }
 
 # Testfassung des Setups, die nichts beendet: An ihr zeigt sich, dass das Setup aufgibt.
-$setupNoKill = Join-Path $work 'WidgetTea-beendet-nichts-setup.exe'
+$setupNoKill = Join-Path $work 'ForgeGlance-beendet-nichts-setup.exe'
 & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$publishDir" "/DOUTFILE=$setupNoKill" `
-    '/DCLOSE_APP_NO_KILL=1' (Join-Path $root 'installer\WidgetTea.nsi')
+    '/DCLOSE_APP_NO_KILL=1' (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (Testfassung ohne Beenden) fehlgeschlagen' }
 
 # Startet einen Stellvertreter unter dem Namen WidgetTea.exe aus dem angegebenen Ordner.
@@ -820,12 +833,12 @@ try {
     Check (-not $stranger.HasExited) 'Das fremde Programm gleichen Namens läuft weiter'
     Stop-Process -Id $stranger.Id -Force
 
-    # b) Ein WidgetTea aus einem anderen Ordner (zweite Installation) hält den Mutex der App und wird beendet.
+    # b) Ein ForgeGlance aus einem anderen Ordner (zweite Installation) hält den Mutex der App und wird beendet.
     $second = Start-StandIn $holderExe (Join-Path $work 'zweite-installation')
     $standIns.Add($second)
     $r = Invoke-Setup $setup @('/S', "/D=$target") -TimeoutSec 120
     Check ($r.ExitCode -eq 0) "Exitcode 0 (war $($r.ExitCode))"
-    Check ($second.WaitForExit(5000)) 'Das laufende WidgetTea aus dem anderen Ordner wurde beendet'
+    Check ($second.WaitForExit(5000)) 'Das laufende ForgeGlance aus dem anderen Ordner wurde beendet'
 
     # c) Lässt sich die App nicht beenden, gibt das Setup auf, statt endlos zu wiederholen.
     $blocker = Start-StandIn $sleeperExe $target
@@ -869,8 +882,8 @@ Set-Content -LiteralPath (Join-Path $earlierPayload 'alte-bibliothek.dll') -Valu
 New-Item -ItemType Directory -Force (Join-Path $earlierPayload 'alt'), (Join-Path $earlierPayload 'alt-leer') | Out-Null
 Set-Content -LiteralPath (Join-Path $earlierPayload 'alt\daten.bin') -Value 'auch' -Encoding utf8
 Set-Content -LiteralPath (Join-Path $earlierPayload 'alt-leer\rest.bin') -Value 'auch' -Encoding utf8
-$setupEarlier = Join-Path $work 'WidgetTea-frueher-setup.exe'
-& $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$earlierPayload" "/DOUTFILE=$setupEarlier" (Join-Path $root 'installer\WidgetTea.nsi')
+$setupEarlier = Join-Path $work 'ForgeGlance-frueher-setup.exe'
+& $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$earlierPayload" "/DOUTFILE=$setupEarlier" (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (frühere Fassung) fehlgeschlagen' }
 
 $target = Join-Path $work 'wegfall'
@@ -962,11 +975,11 @@ Step '14 Laufzeit fehlt, Antwort Ja: winget oder der Ausweichweg'
 $retryTimeout = 10
 $common = @('/V2', '/INPUTCHARSET', 'UTF8', "/DVERSION=$version", "/DSRCDIR=$publishDir", '/DDOTNET_MINPATCH=999',
     "/DDOTNET_ASK_TIMEOUT=$askTimeout", "/DDOTNET_RETRY_TIMEOUT=$retryTimeout", '/DDOTNET_URL=')
-$setupNoWinget = Join-Path $work 'WidgetTea-ohne-winget-setup.exe'
-& $makensis @common "/DOUTFILE=$setupNoWinget" '/DDOTNET_WINGET_EXE=C:\gibt-es-nicht\winget.exe' (Join-Path $root 'installer\WidgetTea.nsi')
+$setupNoWinget = Join-Path $work 'ForgeGlance-ohne-winget-setup.exe'
+& $makensis @common "/DOUTFILE=$setupNoWinget" '/DDOTNET_WINGET_EXE=C:\gibt-es-nicht\winget.exe' (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (Testfassung ohne winget) fehlgeschlagen' }
-$setupWingetFails = Join-Path $work 'WidgetTea-winget-scheitert-setup.exe'
-& $makensis @common "/DOUTFILE=$setupWingetFails" '/DDOTNET_WINGET=WidgetTea.Pruefung.GibtEsNicht' (Join-Path $root 'installer\WidgetTea.nsi')
+$setupWingetFails = Join-Path $work 'ForgeGlance-winget-scheitert-setup.exe'
+& $makensis @common "/DOUTFILE=$setupWingetFails" '/DDOTNET_WINGET=ForgeGlance.Pruefung.GibtEsNicht' (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (Testfassung mit unbekanntem Paket) fehlgeschlagen' }
 
 $nowhere = Join-Path $work 'nirgends'
@@ -1066,9 +1079,9 @@ if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\w
 #    mit einer Textdatei (DOTNET_URL zeigt auf sie, ExecShell öffnet sie wie die Adresse).
 $browserStandIn = Join-Path $work 'statt-browser.txt'
 Set-Content -LiteralPath $browserStandIn -Value 'Steht für den Browser mit dem Download der Laufzeit.'
-$setupOpensEditor = Join-Path $work 'WidgetTea-ohne-winget-mit-editor-setup.exe'
+$setupOpensEditor = Join-Path $work 'ForgeGlance-ohne-winget-mit-editor-setup.exe'
 & $makensis @($common | Where-Object { $_ -ne '/DDOTNET_URL=' }) "/DDOTNET_URL=$browserStandIn" "/DOUTFILE=$setupOpensEditor" `
-    '/DDOTNET_WINGET_EXE=C:\gibt-es-nicht\winget.exe' (Join-Path $root 'installer\WidgetTea.nsi')
+    '/DDOTNET_WINGET_EXE=C:\gibt-es-nicht\winget.exe' (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (Testfassung ohne winget, öffnet den Editor) fehlgeschlagen' }
 $target = Join-Path $work 'ohne-winget'
 $r = Invoke-Setup $setup @('/S', "/D=$target")
@@ -1147,7 +1160,7 @@ Start-Process -FilePath (Join-Path $target 'uninstall.exe') -ArgumentList '/S' -
 Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue
 
 # Im Benutzerprofil bleibt es bei den geerbten Rechten.
-$target = Join-Path $env:LOCALAPPDATA 'Programs\WidgetTea-Rechtepruefung'
+$target = Join-Path $env:LOCALAPPDATA 'Programs\ForgeGlance-Rechtepruefung'
 $r = Invoke-Setup $setup @('/S', "/D=$target")
 Check ($r.ExitCode -eq 0) "Exitcode 0 (war $($r.ExitCode))"
 Check (-not (Get-Acl -LiteralPath $target).AreAccessRulesProtected) 'Im Benutzerprofil erbt der Ordner seine Rechte wie bisher'
@@ -1203,11 +1216,11 @@ Remove-Item -LiteralPath $target, $elsewhere -Recurse -Force -ErrorAction Silent
 # (/DHALT_VOR_SCHUTZ=1), und der Test legt die Junction in diesem Moment an. Die zweite Suche nach der Umstellung des
 # Ordners muss sie finden, bevor icacls den Inhalt übernimmt.
 $haltDir = Join-Path $work 'haltepunkt'
-$setupHalt = Join-Path $haltDir 'WidgetTea-mit-Haltepunkt-setup.exe'
+$setupHalt = Join-Path $haltDir 'ForgeGlance-mit-Haltepunkt-setup.exe'
 Remove-Item -LiteralPath $haltDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $haltDir | Out-Null
 & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSRCDIR=$publishDir" "/DOUTFILE=$setupHalt" `
-    '/DHALT_VOR_SCHUTZ=1' (Join-Path $root 'installer\WidgetTea.nsi')
+    '/DHALT_VOR_SCHUTZ=1' (Join-Path $root 'installer\ForgeGlance.nsi')
 if ($LASTEXITCODE) { throw 'makensis (Testfassung mit Haltepunkt) fehlgeschlagen' }
 $haltWaits = Join-Path $haltDir 'wartet'
 $haltGo = Join-Path $haltDir 'weiter'
@@ -1220,7 +1233,7 @@ Set-Content -LiteralPath (Join-Path $target 'alt.txt') -Value 'lag schon da'
 Set-Content -LiteralPath (Join-Path $elsewhere 'fremd.txt') -Value 'gehört woanders hin'
 $sidType = [System.Security.Principal.SecurityIdentifier]
 $oldOwner = (Get-Acl -LiteralPath (Join-Path $target 'alt.txt')).GetOwner($sidType).Value
-$setupLog = Join-Path $env:TEMP 'WidgetTea-Setup.log'
+$setupLog = Join-Path $env:TEMP 'ForgeGlance-Setup.log'
 Remove-Item -LiteralPath $setupLog -Force -ErrorAction SilentlyContinue
 Write-Host "   >   $(Split-Path $setupHalt -Leaf) /S /D=$target"
 $p = Start-Process -FilePath $setupHalt -ArgumentList @('/S', "/D=$target") -PassThru
@@ -1429,5 +1442,44 @@ Wait-Gone $target
 Check (-not (Test-Path $target)) 'Die Deinstallation entfernt den Ordner'
 Check (-not (Test-Path $regKey)) 'Die Registry-Einträge sind weg'
 Remove-Item -LiteralPath (Join-Path $work 'Ordner mit Leerzeichen – Ümläüte ß & Co') -Recurse -Force -ErrorAction SilentlyContinue
+
+# ---------------------------------------------------------------- 17 Update von der letzten Fassung unter dem alten Namen
+
+$lastOldName = '1.1.5'
+Step "17 Update $lastOldName (WidgetTea) → $version (ForgeGlance) wie vom Updater (/S /RESTART)"
+$url = "https://github.com/Celestial0579/WidgetTea/releases/download/v$lastOldName/WidgetTea-$lastOldName-setup.exe"
+$lastSetup = Join-Path $work "WidgetTea-$lastOldName-setup.exe"
+Invoke-WebRequest -Uri $url -OutFile $lastSetup
+Invoke-WebRequest -Uri "$url.sha256" -OutFile "$lastSetup.sha256"
+$expected = ((Get-Content -LiteralPath "$lastSetup.sha256" -Raw) -split '\s+')[0]
+Check ((Get-FileHash -LiteralPath $lastSetup -Algorithm SHA256).Hash -eq $expected) "Setup $lastOldName geladen, Prüfsumme stimmt"
+
+$dir = Join-Path $work 'umbenannt'
+Write-Settings $settingsOriginal
+$r = Invoke-Setup $lastSetup @('/S', "/D=$dir")
+Check ($r.ExitCode -eq 0) "Exitcode 0 (war $($r.ExitCode))"
+Check (Test-Path (Join-Path $startMenu 'WidgetTea.lnk')) "Ausgangslage: $lastOldName steht als WidgetTea im Startmenü"
+$autostartBefore = (Get-ItemProperty -Path $runKey -Name 'WidgetTea' -ErrorAction SilentlyContinue).WidgetTea
+Check ([bool]$autostartBefore) "Ausgangslage: Autostart eingetragen ($autostartBefore)"
+
+$r = Invoke-Setup $setup @('/S', '/RESTART')
+Start-Sleep -Seconds 3
+Stop-App
+Check ($r.ExitCode -eq 0) "Exitcode 0 (war $($r.ExitCode))"
+Check ($r.Seen.Count -eq 0) 'Keine Nachfrage'
+Check ((Get-Item (Join-Path $dir 'WidgetTea.exe')).VersionInfo.ProductVersion -like "$version*") "Im selben Ordner liegt jetzt Version $version"
+Check ((Get-ItemProperty $regKey).InstallDir -eq $dir) 'Der Installationsort ist unverändert vermerkt'
+Check ((Test-Path (Join-Path $startMenu 'ForgeGlance.lnk')) -and -not (Test-Path (Join-Path $startMenu 'WidgetTea.lnk'))) 'Im Startmenü steht nur noch ForgeGlance'
+Check ((Get-ItemProperty "$uninstallKeys\WidgetTea").DisplayName -like 'ForgeGlance*') 'Der Eintrag unter „Apps“ trägt den neuen Namen'
+Check (-not (Test-Path "$uninstallKeys\ForgeGlance")) 'Ein zweiter Eintrag unter „Apps“ ist nicht entstanden'
+Check ((Get-ItemProperty -Path $runKey -Name 'WidgetTea').WidgetTea -eq $autostartBefore) 'Der Autostart ist unverändert'
+Check ((Read-Settings) -ceq $settingsOriginal) 'Die Einstellungen sind unverändert'
+$runtime = Get-RuntimeOfApp (Join-Path $dir 'WidgetTea.exe') 'nach-umbenennung'
+Check ($runtime -match '\\shared\\Microsoft\.NETCore\.App\\10\.0\.\d+\\coreclr\.dll$') 'Die App startet'
+
+Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+Wait-Gone $dir
+Check (-not (Test-Path $dir)) 'Die Deinstallation entfernt den Ordner'
+Check (-not (Test-Path (Join-Path $startMenu 'ForgeGlance.lnk'))) 'Der Startmenü-Eintrag ist weg'
 
 Write-Host "`nAlle Installer-Prüfungen bestanden." -ForegroundColor Green

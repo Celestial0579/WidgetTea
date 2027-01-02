@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 
-namespace WidgetTea;
+namespace ForgeGlance;
 
 /// <summary>
 /// Vermerk über ein begonnenes Selbst-Update. Die App beendet sich, bevor das Setup läuft, und erfährt nicht, was
